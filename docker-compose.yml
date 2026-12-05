@@ -1,0 +1,99 @@
+# Four separate containers ("machines") on one Docker network:
+#   backend     - internal API (no PQC awareness)
+#   pq-gateway  - PQC-1 gateway in front of the backend (legit TLS)
+#   pq-gateway2 - PQC-2 gateway (Oblivious HTTP + X-Wing) in front of the same backend
+#   mitm        - attacker that terminates TLS with its own CA
+#   client      - trusts the attacker CA (TLS broken) and runs the attack scenarios
+#
+# Each container only gets the files it needs: the attacker never sees the server's private key.
+#
+#   docker compose run --build --rm client      # starts everything it depends on, runs the scenarios
+#   docker compose down -v
+
+x-app: &app
+  build: .
+  image: pq-secure-channel:demo
+
+x-health: &health
+  interval: 2s
+  timeout: 3s
+  retries: 30
+
+services:
+  init:
+    <<: *app
+    volumes: [gateway-secrets:/out/gateway, mitm-files:/out/mitm, client-files:/out/client]
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        python -m demo.pki --out /tmp/pki
+        cd /tmp/pki
+        cp server_identity.json gateway.crt gateway.key gateway_keys.json gateway_bundle.bin /out/gateway/
+        cp mitm.crt mitm.key legit-ca.pem attacker_identity.json attacker_bundle.bin /out/mitm/
+        cp attacker-ca.pem server_fingerprint.txt signer_fingerprint.txt /out/client/
+
+  backend:
+    <<: *app
+    command: uvicorn demo.backend_app:app --host 0.0.0.0 --port 8001
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+
+  pq-gateway:
+    <<: *app
+    volumes: [gateway-secrets:/keys:ro]
+    command: >
+      pqchannel serve --identity /keys/server_identity.json
+      --upstream http://backend:8001 --port 9443 --allow-prefix /api/
+      --tls-cert /keys/gateway.crt --tls-key /keys/gateway.key
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:9443/healthz', context=ssl._create_unverified_context())"]
+    depends_on:
+      init: { condition: service_completed_successfully }
+      backend: { condition: service_healthy }
+
+  pq-gateway2:
+    <<: *app
+    volumes: [gateway-secrets:/keys:ro]
+    command: >
+      pqchannel ohttp-serve --keyring /keys/gateway_keys.json --bundle /keys/gateway_bundle.bin
+      --upstream http://backend:8001 --port 9444 --allow-prefix /api/
+      --tls-cert /keys/gateway.crt --tls-key /keys/gateway.key
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:9444/healthz', context=ssl._create_unverified_context())"]
+    depends_on:
+      backend: { condition: service_healthy }
+      init: { condition: service_completed_successfully }
+
+  mitm:
+    <<: *app
+    volumes: [mitm-files:/attacker]
+    command: >
+      python -m demo.mitm_proxy --port 8443 --cert /attacker/mitm.crt --key /attacker/mitm.key
+      --target https://pq-gateway:9443 --target-ca /attacker/legit-ca.pem
+      --legacy-target http://backend:8001
+      --attacker-identity /attacker/attacker_identity.json
+      --capture-file /attacker/mitm_capture.jsonl
+      --target-v2 https://pq-gateway2:9444 --attacker-bundle /attacker/attacker_bundle.bin
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:8443/__mitm/captures', context=ssl._create_unverified_context())"]
+    depends_on:
+      pq-gateway: { condition: service_healthy }
+      pq-gateway2: { condition: service_healthy }
+
+  client:
+    <<: *app
+    volumes: [client-files:/trust:ro]
+    command: python -m demo.scenarios --proxy https://mitm:8443 --pki /trust
+    depends_on:
+      mitm: { condition: service_healthy }
+
+volumes:
+  gateway-secrets:
+  mitm-files:
+  client-files:

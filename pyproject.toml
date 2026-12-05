@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pq-secure-channel"
+version = "0.5.0"
+description = "Post-quantum cryptography for developers (ML-KEM / ML-DSA, X-Wing, HPKE) and an end-to-end channel for apps, APIs and messaging that stays secure even if TLS is broken"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "pq-secure-channel authors" }]
+keywords = ["post-quantum", "pqc", "iot", "mqtt", "ml-kem", "ml-dsa", "x-wing", "hpke", "ohttp", "encryption", "end-to-end"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security :: Cryptography",
+  "Topic :: System :: Networking",
+]
+dependencies = [
+  # 49+: ML-KEM / ML-DSA on the OpenSSL backend and HPKE with MLKEM768-X25519 (X-Wing), which the
+  # test suite cross-checks against. This is the only runtime dependency of the core.
+  "cryptography>=49",
+  "tomli>=2; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+client = ["httpx>=0.27"]
+gateway = ["fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27"]
+all = ["pq-secure-channel[client,gateway]"]
+mqtt-demo = ["paho-mqtt>=2", "amqtt>=0.11"]
+dev = ["pq-secure-channel[all]", "pytest>=8", "hypothesis>=6.100", "build>=1.2", "twine>=6"]
+
+[project.urls]
+Homepage = "https://github.com/yossi338/pq-secure-channel"
+Documentation = "https://github.com/yossi338/pq-secure-channel/tree/main/docs"
+Changelog = "https://github.com/yossi338/pq-secure-channel/blob/main/CHANGELOG.md"
+Issues = "https://github.com/yossi338/pq-secure-channel/issues"
+
+[project.scripts]
+pqchannel = "pqchannel.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]

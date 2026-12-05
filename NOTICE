@@ -1,0 +1,8 @@
+pq-secure-channel
+Copyright 2026 The pq-secure-channel authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Versions up to and including 0.3.0 were released under the MIT License.
+
+Test vectors in tests/kat/ are taken from NIST (FIPS 203 / FIPS 204 ACVP),
+RFC 9180 and the X-Wing specification, and remain under their original terms.

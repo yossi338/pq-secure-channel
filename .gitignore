@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+demo/out/
+# never commit private identities
+*_identity.json
+!*.pub.json
+interop/rust-ohttp/target/
+clients/java/target/
+clients/java/out/

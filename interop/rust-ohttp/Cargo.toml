@@ -1,0 +1,11 @@
+[package]
+name = "ohttp-interop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Independent cross-check: the reference `ohttp` crate (by the RFC 9458 author, rust-hpke backend,
+# no OpenSSL) talks to the pqchannel Python gateway/client over a stdin/stdout line protocol.
+[dependencies]
+ohttp = "=0.8.0"
+hex = "0.4"

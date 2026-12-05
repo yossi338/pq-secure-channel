@@ -1,0 +1,90 @@
+"""
+Generate tests/kat/pqchannel_session_v1.json: known-answer vectors for docs/PROTOCOL_SESSION.md.
+
+Other implementations (C for microcontrollers, Java, Rust, ...) should, for every vector:
+  1. parse the hello, run HPKE setup as the recipient with server_sk (and psk / psk_id = device_id
+     when auth = psk), and get exactly k_up and k_down;
+  2. verify the hello tag (and the signature, when present, against device_sign_pk);
+  3. decrypt every message and get its payload;
+  4. encrypt every payload with the given key, counter and aad and get exactly the same message bytes.
+
+Run:  python scripts/gen_session_kat.py      (vectors are regenerated with fresh randomness;
+the committed file is the reference, do not regenerate it without a wire-format change)
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+
+from pqchannel import _schemes as S
+from pqchannel import kem, session, sign
+from pqchannel.envelope import suite_for
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / "tests" / "kat" / "pqchannel_session_v1.json"
+T = 1764950400  # fixed timestamp (2025-12-05T16:00:00Z); 0 is used in one vector (no clock)
+
+
+def keys_of(hello: bytes, server_sk: bytes, psk: bytes | None) -> tuple[bytes, bytes]:
+    scheme, sk = S.parse(server_sk, S.KIND_KEM_PRIVATE, S.KEM_SCHEMES, lambda s: s.private_key_len)
+    id_len = hello[20]
+    enc_start = 21 + id_len
+    prefix, enc = hello[:enc_start], hello[enc_start:enc_start + scheme.ciphertext_len]
+    extra = {"psk": psk, "psk_id": hello[21:enc_start]} if psk else {}
+    ctx = suite_for(scheme).setup_recipient(enc, sk, info=session.INFO + prefix, **extra)
+    return ctx.export(session.EXP_UP, 32), ctx.export(session.EXP_DOWN, 32)
+
+
+def vector(name: str, mode: str, device_id: bytes, psk: bool, signed: bool, timestamp: int) -> dict:
+    server = kem.generate_keypair(mode=mode)
+    p = os.urandom(32) if psk else None
+    dk = sign.generate_keypair() if signed else None
+    dev, hello = session.DeviceSession.connect(server.public_key, device_id, psk=p,
+                                               signing_key=dk.private_key if dk else None,
+                                               timestamp=timestamp if timestamp else False)
+    k_up, k_down = keys_of(hello, server.private_key, p)
+    srv = session.SessionServer(server.private_key, max_hello_age=None,
+                                device_psks={device_id: p} if p else None,
+                                device_keys={device_id: dk.public_key} if dk else None)
+    s = srv.accept(hello)
+    msgs = []
+    for payload, aad in ((b"", b""), (b'{"kwh": 12.7}', b"dev/" + device_id + b"/up"), (os.urandom(100), b"")):
+        m = dev.seal(payload, aad=aad)
+        msgs.append({"direction": "up", "counter": int.from_bytes(m[10:18], "big"), "aad": aad.hex(),
+                     "payload": payload.hex(), "message": m.hex()})
+        assert srv.open(m, aad=aad)[1] == payload
+    for payload, aad in ((b'{"interval": 60}', b"dev/" + device_id + b"/down"), (b"\x00" * 7, b"x")):
+        m = s.seal(payload, aad=aad)
+        msgs.append({"direction": "down", "counter": int.from_bytes(m[10:18], "big"), "aad": aad.hex(),
+                     "payload": payload.hex(), "message": m.hex()})
+        assert dev.open(m, aad=aad) == payload
+    return {
+        "name": name, "kem_mode": mode, "kem_scheme": hello[10], "auth": "psk" if psk else "none",
+        "signed": signed, "timestamp": int.from_bytes(hello[12:20], "big"),
+        "server_sk": server.private_key.hex(), "server_pk": server.public_key.hex(),
+        "device_id": device_id.hex(), "psk": p.hex() if p else None,
+        "device_sign_pk": dk.public_key.hex() if dk else None,
+        "session_id": hello[2:10].hex(), "hello": hello.hex(),
+        "k_up": k_up.hex(), "k_down": k_down.hex(), "messages": msgs,
+    }
+
+
+def main() -> None:
+    vectors = [
+        vector("x-wing, no device auth", "hybrid", b"meter-0042", False, False, T),
+        vector("x-wing, psk", "hybrid", b"meter-0042", True, False, T),
+        vector("x-wing, signed (ed25519+ml-dsa-65)", "hybrid", b"meter-0042", False, True, T),
+        vector("x-wing, psk, no clock", "hybrid", b"sensor-7", True, False, 0),
+        vector("ml-kem only (pq), psk", "pq", b"meter-0042", True, False, T),
+        vector("x25519 only (off), no device auth", "off", b"", False, False, T),
+    ]
+    OUT.write_text(json.dumps({
+        "description": "Known-answer vectors for pqchannel session v1 (docs/PROTOCOL_SESSION.md). "
+                       "Keys use pqchannel's 5-byte key header. All byte strings are hex.",
+        "info_prefix": session.INFO.hex(), "export_up": session.EXP_UP.hex(),
+        "export_down": session.EXP_DOWN.hex(), "vectors": vectors}, indent=1) + "\n")
+    print(f"wrote {len(vectors)} vectors to {OUT}")
+
+
+if __name__ == "__main__":
+    main()

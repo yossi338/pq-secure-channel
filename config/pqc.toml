@@ -1,0 +1,18 @@
+# pqchannel configuration (developer API: kem / sign / envelope).
+#
+# Use it with:   PQC_CONFIG=config/pqc.toml python your_app.py
+# or copy it to ./pqc.toml in your service's working directory.
+# Environment variables PQC_MODE / PQC_KEM / PQC_SIG override this file;
+# explicit function arguments override both.
+
+[pqc]
+# off    = classical only (X25519 / Ed25519) - PQ layer bypassed, a warning is logged
+# hybrid = classical + post-quantum (recommended during migration)   <- default
+# pq     = post-quantum only (ML-KEM / ML-DSA, FIPS 203 / 204)
+mode = "hybrid"
+
+# ML-KEM-768 (NIST category 3, default) | ML-KEM-1024 (category 5, CNSA 2.0)
+kem = "ML-KEM-768"
+
+# ML-DSA-65 (category 3, default) | ML-DSA-87 (category 5, CNSA 2.0)
+sig = "ML-DSA-65"
