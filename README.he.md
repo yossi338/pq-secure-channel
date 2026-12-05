@@ -295,12 +295,25 @@ OhttpClient.Response r = c.send("GET", "/api/accounts/1001", Map.of(), null);
 השאר מפעילים `X25519MLKEM768` ב־TLS (OpenSSL 3.5 ומעלה, nginx, ‏HAProxy, ‏Envoy, ‏Load Balancers בענן)
 ובודקים כל קטע עם `pqchannel tls-check host:443`. מדריך: [docs/PQ_TLS.md](docs/PQ_TLS.md).
 
+## כלים לצי (אבות טיפוס)
+
+ארבעה כלים להפעלת הגנה פוסט־קוונטית על צי שלם של מכשירים ושירותים. סקירה וסיור של חמש דקות
+(באנגלית): [docs/DIFFERENTIATORS.md](docs/DIFFERENTIATORS.md). הכלים עוד לא עברו סקירה חיצונית.
+
+| פקודה | מה היא עושה |
+|---|---|
+| `pqchannel exposure scan flows.toml --format html` | מפת חשיפה: איפה מתווך פותח את ה־TLS, באילו קטעים אין TLS פוסט־קוונטי, מה כבר מוגן מקצה לקצה, ומה לתקן ([מפרט](docs/EXPOSURE.md)) |
+| `pqchannel edge wrap` / `edge unwrap` | קופסת קצה: הגנה על מכשיר TCP ישן (MQTT, ‏Modbus/TCP) בלי לשנות את הקושחה שלו ([מפרט](docs/EDGE.md)) |
+| `pqchannel fleet switch --mode pq --drill` | החלפת אלגוריתם חתומה בכל הצי, עם בדיקה עצמית במכשיר ודוח תרגיל חתום ([מפרט](docs/FLEET.md)) |
+| `pqchannel receipts verify`, ‏`ohttp-serve --receipts-log` | קבלות חתומות ב־ML-DSA ומשורשרות בגיבוב לכל בקשה; התוכן עצמו לא נשמר ([מפרט](docs/RECEIPTS.md)) |
+
 ## מבנה הריפו
 
 ```
 src/pqchannel/   kem.py sign.py envelope.py hpke.py config.py errors.py info.py   API למפתחים
                  ohttp.py bhttp.py pqc2.py ohttp_gateway.py ohttp_client.py        ערוץ PQC-2
                  signers.py tlscheck.py cli.py                                     ניהול מפתחות וכלים
+                 exposure.py edge.py fleet.py receipts.py (+ *_cli.py)             כלים לצי (אבות טיפוס)
                  crypto.py protocol.py server.py client.py keys.py                 ‏PQC-1 (גרסה 0.2)
 clients/java/    לקוח Java ‏(dev.pqchannel), ‏SelfTest ו־InteropTest
 interop/         rust-ohttp: בדיקת תאימות מול מימוש ה־OHTTP הרשמי ב־Rust

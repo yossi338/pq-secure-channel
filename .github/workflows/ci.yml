@@ -42,6 +42,43 @@ jobs:
           ! /tmp/core/bin/python -c "import httpx" 2>/dev/null
           /tmp/core/bin/python examples/quickstart.py
           /tmp/core/bin/python examples/any_transport.py
+          /tmp/core/bin/python examples/edge_demo.py
+
+  fleet-tools:
+    name: fleet tools smoke test (exposure, fleet drill, receipts on the gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[gateway,client]"
+      - name: exposure map (example flows contain exposed flows, so exit code 2 is expected)
+        run: |
+          cd "$RUNNER_TEMP"
+          pqchannel exposure init flows.toml
+          set +e; pqchannel exposure scan flows.toml --format html --out exposure.html; rc=$?; set -e
+          test "$rc" = 2 && grep -q "EXPOSED_AT_INTERMEDIARY" exposure.html
+      - name: fleet drill on simulated devices
+        run: |
+          cd "$RUNNER_TEMP"
+          pqchannel signer-keygen --out cp.json
+          pqchannel fleet switch --fleet ci --mode pq --kem ML-KEM-1024 --sig ML-DSA-87 --drill --simulate 10 --signer cp.json --out-dir drill
+          pqchannel fleet verify-drill --drill drill/drill.json --pin cp.pub.json
+      - name: signed receipts through a live gateway
+        run: |
+          cd "$RUNNER_TEMP"
+          pqchannel signer-keygen --out signer.json
+          FP=$(python -c "import json;print(json.load(open('signer.pub.json'))['fingerprint'])")
+          pqchannel ohttp-rotate --keyring gk.json --out gb.bin --signer signer.json
+          python -m http.server 18080 & UP=$!
+          pqchannel ohttp-serve --keyring gk.json --bundle gb.bin --upstream http://127.0.0.1:18080 \
+            --host 127.0.0.1 --port 19443 --receipts-log r.jsonl --signer signer.json & GW=$!
+          for i in $(seq 30); do curl -sf http://127.0.0.1:19443/healthz >/dev/null && break; sleep 1; done
+          pqchannel ohttp-request --url http://127.0.0.1:19443 --fingerprint "$FP" --path /
+          pqchannel receipts verify --log r.jsonl --pin signer.pub.json
+          kill $GW $UP
 
   iot-mqtt-demo:
     name: IoT over MQTT demo (broker sees only ciphertext)

@@ -1,0 +1,128 @@
+# pqchannel exposure map - flows file (template written by `pqchannel exposure init`)
+#
+# One [[flows]] entry per data flow; its [[flows.hops]] are listed IN ORDER from the origin
+# (first hop, e.g. the device or app) to the destination (last hop, the service that uses the data).
+#
+#   name            free text, unique per flow
+#   data_class      optional, e.g. "health", "financial", "pii", "telemetry", "public"
+#   retention_years optional, how long the data stays sensitive (>= 10 raises the severity)
+#   e2e             end-to-end protection on top of TLS: "none", "pqc2", "session" or "envelope"
+#
+# Each hop:
+#   name            free text
+#   kind            client | cdn | waf | lb | broker | gateway | backend | other
+#   endpoint        optional "host:port" this hop listens on (needed for pq_tls = "probe")
+#   terminates_tls  true if TLS ends here (the hop sees plaintext unless e2e is used);
+#                   false for pass-through (L4) boxes. The first hop (origin) is always false.
+#   pq_tls          does the TLS link INTO this hop use hybrid X25519MLKEM768?
+#                   true | false | "probe" (check with `exposure scan --probe`) | "unknown"
+#                   On the first hop it means: does the origin OFFER X25519MLKEM768?
+#
+# The values below are illustrative; replace them with your own inventory.
+
+title = "Example exposure map"
+
+[[flows]]
+name = "Smart-meter telemetry"
+data_class = "energy-usage"
+retention_years = 10
+e2e = "none"
+
+  [[flows.hops]]
+  name = "smart meter"
+  kind = "client"
+  terminates_tls = false
+  pq_tls = false
+
+  [[flows.hops]]
+  name = "MQTT broker"
+  kind = "broker"
+  endpoint = "mqtt.example.com:8883"
+  terminates_tls = true
+  pq_tls = "probe"
+
+  [[flows.hops]]
+  name = "telemetry ingest"
+  kind = "backend"
+  terminates_tls = true
+  pq_tls = false
+
+[[flows]]
+name = "Mobile app API"
+data_class = "health"
+retention_years = 25
+e2e = "none"
+
+  [[flows.hops]]
+  name = "mobile app"
+  kind = "client"
+  terminates_tls = false
+  pq_tls = true
+
+  [[flows.hops]]
+  name = "CDN edge"
+  kind = "cdn"
+  endpoint = "app.example.com:443"
+  terminates_tls = true
+  pq_tls = "probe"
+
+  [[flows.hops]]
+  name = "WAF"
+  kind = "waf"
+  terminates_tls = true
+  pq_tls = "unknown"
+
+  [[flows.hops]]
+  name = "API service"
+  kind = "backend"
+  terminates_tls = true
+  pq_tls = false
+
+[[flows]]
+name = "Partner B2B API"
+data_class = "financial"
+retention_years = 7
+e2e = "pqc2"
+
+  [[flows.hops]]
+  name = "partner system"
+  kind = "client"
+  terminates_tls = false
+  pq_tls = false
+
+  [[flows.hops]]
+  name = "API gateway"
+  kind = "gateway"
+  endpoint = "partners.example.com:443"
+  terminates_tls = true
+  pq_tls = false
+
+  [[flows.hops]]
+  name = "pqchannel gateway + orders service"
+  kind = "backend"
+  terminates_tls = true
+  pq_tls = true
+
+[[flows]]
+name = "Internal reporting service"
+data_class = "internal"
+e2e = "none"
+
+  [[flows.hops]]
+  name = "reporting job"
+  kind = "client"
+  terminates_tls = false
+  pq_tls = true
+
+  [[flows.hops]]
+  name = "L4 load balancer"
+  kind = "lb"
+  terminates_tls = false
+  pq_tls = "unknown"
+
+  [[flows.hops]]
+  name = "reporting DB API"
+  kind = "backend"
+  endpoint = "reports.internal.example:8443"
+  terminates_tls = true
+  pq_tls = true

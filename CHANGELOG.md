@@ -10,6 +10,35 @@ public release on, every change lands as its own commit in a pull request, with 
   session's missing forward secrecy against server-key theft is stated in Limitations (EN/HE).
 - Project metadata names "The pq-secure-channel authors" instead of an individual.
 
+### Fleet tools (prototypes)
+
+Four tools for running post-quantum protection across a fleet. Overview: `docs/DIFFERENTIATORS.md`.
+All are prototypes and not externally reviewed.
+
+- **Exposure map** (`pqchannel exposure init|scan`, `pqchannel.exposure`): describe your data flows
+  hop by hop; get per-flow status (protected end to end, exposed at an intermediary, harvest-now-
+  decrypt-later risk, transport OK, unknown), severity by data class and retention, and concrete
+  recommendations. Text / JSON / self-contained HTML; exit code 2 when anything is exposed.
+  `tlscheck` gained a non-printing `probe()` (used by `scan --probe`); `tls-check` output is unchanged.
+  Spec: `docs/EXPOSURE.md`.
+- **Edge box** (`pqchannel edge keygen|device-keygen|wrap|unwrap`, `pqchannel.edge`): tunnel a legacy
+  TCP device's connections over `pqchannel.session` without changing its firmware. Authenticated
+  end-of-stream (truncation is detected), device authentication required by default
+  (`--allow-unauthenticated-devices` to opt out), replay protection for recorded tunnels (seen-id
+  cache, start-time check, optional persistent `--replay-cache`), connection / idle limits.
+  Demo: `examples/edge_demo.py`. Spec: `docs/EDGE.md`.
+- **Fleet algorithm switch** (`pqchannel fleet policy|apply|report|switch|verify-drill`,
+  `pqchannel.fleet`): signed fleet policy with rollback / replay protection and downgrade warnings,
+  a device agent that self-tests KEM, envelope, signature and session round trips before committing,
+  and a signed drill report (JSON + HTML). Spec: `docs/FLEET.md`.
+- **Signed receipts** (`pqchannel receipts verify|show|checkpoint|verify-one`, `pqchannel.receipts`):
+  hash-chained, signed receipts that store a digest, never content; signed checkpoints for anchoring
+  the head. The PQC-2 gateway can issue one per request (`ohttp-serve --receipts-log FILE` with a
+  signer option; `--receipts-fail-open`, `--receipts-no-fsync`) and returns `pq-receipt` (short
+  reference) and `pq-receipt-record` (the full signed record, which is what proves something to a
+  third party) inside the encrypted response. Verification requires byte-exact canonical records.
+  Default gateway behaviour is unchanged. Spec: `docs/RECEIPTS.md`.
+
 ## 0.5.0 - compact device authentication, test vectors, fuzzing
 
 ### New
