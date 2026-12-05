@@ -10,3 +10,6 @@ demo/out/
 interop/rust-ohttp/target/
 clients/java/target/
 clients/java/out/
+
+# build output
+build/
