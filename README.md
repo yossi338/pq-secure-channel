@@ -2,15 +2,18 @@
 
 **Post-quantum, end-to-end encryption for any communication: web APIs, mobile apps, IoT, service-to-service and messaging. It stays secure even when TLS is terminated, inspected or broken.**
 
+[![CI](https://github.com/yossi338/pq-secure-channel/actions/workflows/ci.yml/badge.svg)](https://github.com/yossi338/pq-secure-channel/actions/workflows/ci.yml)
+
 [Hebrew / עברית](README.he.md) · [PQC-2 spec](docs/PROTOCOL_PQC2.md) · [IoT sessions](docs/PROTOCOL_SESSION.md) · [Key management / HSM](docs/KEY_MANAGEMENT.md) · [PQ TLS](docs/PQ_TLS.md) · [Architecture](docs/ARCHITECTURE.md) · [Slides](docs/architecture.html) · [Changelog](CHANGELOG.md)
 
-> ⚠️ **Status: proof of concept (v0.3).** All algorithms come from vetted implementations
+> ⚠️ **Status: proof of concept (v0.5).** All algorithms come from vetted implementations
 > (OpenSSL through [`cryptography`](https://cryptography.io); the JDK for the Java client) and are
 > checked against official test vectors in CI. Since v0.3 the hybrid KEMs, the envelope format and
 > the secure channel are **published standards** (X-Wing, HPKE RFC 9180, Oblivious HTTP RFC 9458,
 > Binary HTTP RFC 9292), verified for interoperability against an independent implementation. The
 > thin pqchannel profile on top (signed key bundle, replay/idempotency rules, client authentication)
-> has **not** had an external cryptographic review yet: see
+> and the compact IoT session protocol (new in v0.4/v0.5) have **not** had an external
+> cryptographic review yet: see
 > [docs/reviews/EXTERNAL_REVIEW_SCOPE.md](docs/reviews/EXTERNAL_REVIEW_SCOPE.md). Do not use in
 > production before that.
 
@@ -28,11 +31,15 @@ need per-session forward secrecy (see [docs/PROTOCOL.md](docs/PROTOCOL.md)).
 
 ## Install
 
+Not on PyPI yet: the first release there will be 0.5.0. Until then, install from GitHub:
+
 ```bash
-pip install pq-secure-channel                # core: kem, sign, envelope, hpke. Only needs `cryptography`
-pip install "pq-secure-channel[client]"      # + OHTTPClient (HTTP client SDK)
-pip install "pq-secure-channel[gateway]"     # + the PQ gateway (FastAPI / uvicorn)
+pip install "pq-secure-channel @ git+https://github.com/yossi338/pq-secure-channel"            # core: kem, sign, envelope, hpke, session. Only needs `cryptography`
+pip install "pq-secure-channel[client] @ git+https://github.com/yossi338/pq-secure-channel"    # + OHTTPClient (HTTP client SDK)
+pip install "pq-secure-channel[gateway] @ git+https://github.com/yossi338/pq-secure-channel"   # + the PQ gateway (FastAPI / uvicorn)
 ```
+
+After the PyPI release: `pip install pq-secure-channel` (same extras).
 
 The PyPI name is **`pq-secure-channel`**; the import name is `pqchannel`. (An unrelated package
 called `pqchannel` exists on PyPI. Do not install that one.)
@@ -224,7 +231,7 @@ library can do: ML-KEM encapsulation and decapsulation KATs and ML-DSA determini
 because the library doesn't expose derandomized encapsulation or expanded-key import. These paths are covered by
 key-generation KATs plus round-trip tests.
 
-Other tests (380 in total, `pytest -q`) cover:
+Other tests (over 430 in total, `pytest -q`) cover:
 - single-bit flips in every part of ciphertexts, signatures and envelopes
 - truncated, padded, empty and wrong-type inputs
 - cross-scheme misuse and hybrid-signature stripping
@@ -375,6 +382,11 @@ docs/            PROTOCOL_PQC2.md, PROTOCOL_SESSION.md, KEY_MANAGEMENT.md, PQ_TL
   tested with a software helper; the PKCS#11 helper in `scripts/` is an outline that has not run
   against hardware.
 - **Request-side forward secrecy** depends on gateway key lifetime (see above).
+- **IoT sessions are new (v0.4/v0.5) and unreviewed.** The handshake is one-pass (the device sends one
+  hello), so there is **no forward secrecy against later theft of the server's KEM private key**:
+  whoever steals it can decrypt recorded sessions that used it. Rotate the server key and keep it in
+  an HSM / KMS; a two-pass handshake with ephemeral keys on both sides is on the roadmap. Details:
+  [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md#8-limits).
 - **IoT sessions:** Python only for now; microcontrollers need a C implementation (roadmap).
 - **Clients:** Python and Java. .NET, Node, Go, Swift and Kotlin can use any OHTTP + X-Wing HPKE
   library plus the small bundle format; no SDK yet.

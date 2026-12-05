@@ -30,6 +30,7 @@ Interop tests also need Rust (`cargo`) and JDK 25; without them they are skipped
 
 - CI must be green (tests on Python 3.10–3.13, minimum `cryptography`, Rust and Java interop, demo).
 - Add a line to `CHANGELOG.md` under "Unreleased".
+- Keep the history readable: one logical change per commit, no force-pushes to `main`.
 - Documentation is bilingual. If you change `README.md` or `docs/`, update the Hebrew copy in
   `README.he.md` / `docs/he/` too, or say in the PR that you could not.
 

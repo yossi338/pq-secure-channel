@@ -1,5 +1,15 @@
 # Changelog
 
+Development before the first public release (0.1 to 0.5) was squashed into a single commit when the
+repository was published; the entries below record what each of those versions changed. From the
+public release on, every change lands as its own commit in a pull request, with CI.
+
+## Unreleased
+
+- README: install from GitHub until the first PyPI release; CI badge; test count updated; the IoT
+  session's missing forward secrecy against server-key theft is stated in Limitations (EN/HE).
+- Project metadata names "The pq-secure-channel authors" instead of an individual.
+
 ## 0.5.0 - compact device authentication, test vectors, fuzzing
 
 ### New

@@ -6,11 +6,13 @@
 
 > העותק הזה בעברית, והמקור הקובע הוא [README.md](README.md) באנגלית.
 
-> ⚠️ **סטטוס: POC (גרסה 0.3).** כל האלגוריתמים מגיעים ממימושים מוכרים ונבדקים (OpenSSL דרך ספריית
+[![CI](https://github.com/yossi338/pq-secure-channel/actions/workflows/ci.yml/badge.svg)](https://github.com/yossi338/pq-secure-channel/actions/workflows/ci.yml)
+
+> ⚠️ **סטטוס: POC (גרסה 0.5).** כל האלגוריתמים מגיעים ממימושים מוכרים ונבדקים (OpenSSL דרך ספריית
 > `cryptography`, וה־JDK בלקוח ה־Java), ונבדקים ב־CI מול וקטורי בדיקה רשמיים. מגרסה 0.3 השילוב
 > ההיברידי, פורמט המעטפה וערוץ התקשורת הם **תקנים מפורסמים** (X-Wing, ‏HPKE ‏RFC 9180, ‏Oblivious HTTP
 > ‏RFC 9458, ‏Binary HTTP ‏RFC 9292), ונבדקה תאימות מול מימוש עצמאי. השכבה הדקה שלנו מעליהם (חבילת מפתחות
-> חתומה, כללי מניעת שליחה חוזרת וביצוע כפול, אימות לקוח) עדיין **לא** עברה סקירה קריפטוגרפית חיצונית,
+> חתומה, כללי מניעת שליחה חוזרת וביצוע כפול, אימות לקוח), וגם פרוטוקול הסשנים ל־IoT (חדש בגרסאות 0.4 ו־0.5), עדיין **לא** עברו סקירה קריפטוגרפית חיצונית,
 > ראו [docs/reviews/EXTERNAL_REVIEW_SCOPE.md](docs/reviews/EXTERNAL_REVIEW_SCOPE.md). אין להשתמש בייצור לפני שלב כזה.
 
 בחבילה `pqchannel` יש שתי שכבות:
@@ -27,11 +29,15 @@ PQC-1, הפרוטוקול שתכננו בעצמנו בגרסה 0.2, נשאר ב�
 
 ## התקנה
 
+החבילה עוד לא נמצאת ב־PyPI. הגרסה הראשונה שתפורסם שם היא 0.5.0, ועד אז מתקינים מ־GitHub:
+
 ```bash
-pip install pq-secure-channel                # הליבה: kem, sign, envelope, hpke. תלויה רק ב־cryptography
-pip install "pq-secure-channel[client]"      # בתוספת OHTTPClient (לקוח HTTP)
-pip install "pq-secure-channel[gateway]"     # בתוספת שער ה־PQ ‏(FastAPI / uvicorn)
+pip install "pq-secure-channel @ git+https://github.com/yossi338/pq-secure-channel"            # הליבה: kem, sign, envelope, hpke, session. תלויה רק ב־cryptography
+pip install "pq-secure-channel[client] @ git+https://github.com/yossi338/pq-secure-channel"    # בתוספת OHTTPClient (לקוח HTTP)
+pip install "pq-secure-channel[gateway] @ git+https://github.com/yossi338/pq-secure-channel"   # בתוספת שער ה־PQ ‏(FastAPI / uvicorn)
 ```
+
+אחרי הפרסום ב־PyPI: `pip install pq-secure-channel` (עם אותן תוספות).
 
 השם ב־PyPI הוא **`pq-secure-channel`**, ושם הייבוא בקוד הוא `pqchannel`. ב־PyPI יש חבילה אחרת, שאינה קשורה
 לפרויקט, בשם `pqchannel`. לא להתקין אותה.
@@ -173,7 +179,7 @@ pqchannel info            # מציג את ההגדרות בפועל ואת טב�
 אי אפשר להריץ וקטורי KAT של encapsulate ו־decapsulate ב־ML-KEM, ולא של חתימה דטרמיניסטית ב־ML-DSA, כי הספרייה לא חושפת את
 הממשקים הדרושים לזה. המסלולים האלה מכוסים בווקטורי יצירת המפתחות ובבדיקות הלוך־חזור.
 
-בסך הכול יש 380 בדיקות (`pytest -q`). הן מכסות:
+בסך הכול יש יותר מ־430 בדיקות (`pytest -q`). הן מכסות:
 - שינוי ביט בודד בכל חלק של טקסט מוצפן, חתימה ומעטפה
 - קלט קטוע, מרופד, ריק ומסוג שגוי
 - שימוש לא נכון באלגוריתמים, והפרדה של חתימה היברידית לחלקים
@@ -359,6 +365,10 @@ mqtt.publish("dev/meter-0042/down", s.seal(b'{"interval": 60}', aad=b"dev/meter-
 - **שילוב HSM הוא ממשק, לא שילוב שנבדק מול מוצר:** `--signer-cmd` עובד ונבדק מול חותם תוכנה; סקריפט
   ה־PKCS#11 בתיקייה `scripts/` הוא שלד שלא הורץ מול חומרה.
 - **סודיות קדימה לבקשות** תלויה באורך החיים של מפתח השער.
+- **סשנים ל־IoT הם חדשים (גרסאות 0.4 ו־0.5) ולא נסקרו.** לחיצת היד היא חד־כיוונית (המכשיר שולח hello אחד),
+  ולכן **אין סודיות קדימה מול גניבה עתידית של המפתח הפרטי של השרת**: מי שיגנוב אותו יוכל לפענח סשנים
+  מוקלטים שהשתמשו בו. מומלץ להחליף את מפתח השרת באופן קבוע ולשמור אותו ב־HSM או KMS. לחיצת יד דו־כיוונית
+  עם מפתחות זמניים בשני הצדדים נמצאת במפת הדרכים. פרטים (אנגלית): [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md#8-limits).
 - **סשנים ל־IoT:** כרגע רק ב־Python. למיקרו־בקרים צריך מימוש ב־C (במפת הדרכים).
 - **לקוחות:** ‏Python ו־Java. ב־.NET, ‏Node, ‏Go, ‏Swift ו־Kotlin אפשר להשתמש בכל ספריית OHTTP עם X-Wing ובפורמט החבילה
   הפשוט, אבל אין עדיין ספרייה מוכנה.
