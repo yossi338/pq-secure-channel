@@ -354,12 +354,25 @@ PQC-2 is defense in depth for flows that cross TLS terminators you do not trust 
 everything else, turn on `X25519MLKEM768` in TLS (OpenSSL 3.5+, nginx, HAProxy, Envoy, cloud load
 balancers) and check each hop with `pqchannel tls-check host:443`. Guide: [docs/PQ_TLS.md](docs/PQ_TLS.md).
 
+## Fleet tools (prototypes)
+
+Four tools for running post-quantum protection across a fleet. Overview and a five-minute tour:
+[docs/DIFFERENTIATORS.md](docs/DIFFERENTIATORS.md). Not externally reviewed yet.
+
+| Command | What it does |
+|---|---|
+| `pqchannel exposure scan flows.toml --format html` | Exposure map: where TLS is terminated by an intermediary, which hops lack PQ TLS, what is already end-to-end protected, and what to fix ([spec](docs/EXPOSURE.md)) |
+| `pqchannel edge wrap` / `edge unwrap` | Edge box: protect a legacy TCP device (MQTT, Modbus/TCP) without changing its firmware ([spec](docs/EDGE.md)) |
+| `pqchannel fleet switch --mode pq --drill` | Signed fleet-wide algorithm switch with on-device self-test and a signed drill report ([spec](docs/FLEET.md)) |
+| `pqchannel receipts verify`, `ohttp-serve --receipts-log` | Hash-chained, ML-DSA-signed receipts for every request; content is never stored ([spec](docs/RECEIPTS.md)) |
+
 ## Repository layout
 
 ```
 src/pqchannel/   kem.py sign.py envelope.py hpke.py config.py errors.py info.py   developer API
                  ohttp.py bhttp.py pqc2.py ohttp_gateway.py ohttp_client.py        PQC-2 channel
                  signers.py tlscheck.py cli.py                                     key management, tools
+                 exposure.py edge.py fleet.py receipts.py (+ *_cli.py)             fleet tools (prototypes)
                  crypto.py protocol.py server.py client.py keys.py                 PQC-1 (v0.2, legacy)
 clients/java/    Java client (dev.pqchannel), SelfTest + InteropTest
 interop/         rust-ohttp: harness around the reference Rust OHTTP implementation

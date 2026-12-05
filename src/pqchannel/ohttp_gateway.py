@@ -109,6 +109,27 @@ def _inner_error(status: int, code: str) -> BResponse:
     return BResponse(status, [("content-type", "text/plain"), ("pq-error", code)], code.encode())
 
 
+H_RECEIPT = "pq-receipt"                # "<seq>:sha256:<record hash>"
+H_RECEIPT_RECORD = "pq-receipt-record"  # base64url (unpadded) of the canonical signed record
+
+
+async def _issue_receipt(receipts, client_id: str | None, rid: str, req: BRequest,
+                         status: int) -> list[tuple[str, str]] | None:
+    """Issue a receipt off the event loop; return the receipt response headers, or None on failure."""
+    import asyncio
+
+    from .receipts import request_content, safe_meta_value
+
+    try:
+        r = await asyncio.to_thread(receipts.issue, client_id or "-", rid,
+                                    request_content(req.method, req.path, req.content),
+                                    {"status": str(status), "path": safe_meta_value(req.path)})
+        return [(H_RECEIPT, r.header_value()), (H_RECEIPT_RECORD, r.to_b64url())]
+    except Exception as exc:  # never leak details (paths, keys, content) to the client or the log
+        log.error("receipt could NOT be issued for request %s: %s", rid, type(exc).__name__)
+        return None
+
+
 def create_ohttp_router(
     keys: GatewayKeys,
     handler: ForwardingHandler,
@@ -120,7 +141,12 @@ def create_ohttp_router(
     max_message_bytes: int = DEFAULT_MAX_MESSAGE_BYTES,
     limiter: RateLimiter | None = None,
     prefix: str = "/pqc/v2",
+    receipts=None,
+    receipt_fail_open: bool = False,
 ) -> APIRouter:
+    """``receipts``: optional ``pqchannel.receipts.ReceiptLog``. When set, every request that reached the
+    upstream and got a response is receipted and the inner response carries ``pq-receipt: <seq>:sha256:<hex>``
+    (see docs/RECEIPTS.md). ``None`` (default) leaves the gateway behaviour unchanged."""
     if require_client_auth and not (clients and clients.clients):
         raise ConfigurationError("require_client_auth needs a non-empty client registry")
     clients = clients or ClientRegistry()
@@ -224,6 +250,14 @@ def create_ohttp_router(
             return reply(_inner_error(502, "upstream_error"))
         hdrs = [(k.lower(), v) for k, v in out.get("headers") or []]
         content = base64.b64decode(out["body"]) if out.get("body") else b""
+        if receipts is not None:
+            hdrs = [(k, v) for k, v in hdrs if k not in (H_RECEIPT, H_RECEIPT_RECORD)]  # only the gateway sets them
+            receipt_hdrs = await _issue_receipt(receipts, client_id, rid, req, int(out["status"]))
+            if receipt_hdrs is not None:
+                hdrs += receipt_hdrs
+            elif not receipt_fail_open:
+                # The upstream call DID happen; we just cannot prove it, so do not report success.
+                return reply(_inner_error(503, "receipt_unavailable"))
         return reply(BResponse(int(out["status"]), hdrs, content))
 
     return router
@@ -241,6 +275,8 @@ def create_ohttp_gateway_app(
     max_message_bytes: int = DEFAULT_MAX_MESSAGE_BYTES,
     window: int = 60,
     rate: float = 200.0,
+    receipts=None,
+    receipt_fail_open: bool = False,
 ) -> FastAPI:
     handler = ForwardingHandler(upstream_url=upstream_url, upstream_app=upstream_app,
                                 allowed_prefixes=allowed_prefixes, allowed_methods=allowed_methods,
@@ -254,7 +290,8 @@ def create_ohttp_gateway_app(
     app = FastAPI(title="PQC-2 OHTTP Gateway", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.include_router(create_ohttp_router(keys, handler, clients=clients, require_client_auth=require_client_auth,
                                            window=window, max_message_bytes=max_message_bytes,
-                                           limiter=RateLimiter(rate, int(rate * 2))))
+                                           limiter=RateLimiter(rate, int(rate * 2)),
+                                           receipts=receipts, receipt_fail_open=receipt_fail_open))
 
     @app.get("/healthz")
     async def healthz():

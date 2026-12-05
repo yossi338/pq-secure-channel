@@ -5,6 +5,8 @@ PQC-2 (recommended, Oblivious HTTP + X-Wing):
 PQC-1 (v0.2 custom protocol, kept for comparison / forward secrecy per session):
   keygen, fingerprint, serve, request
 Developer API: info
+Prototypes: exposure (map where data is exposed), edge (wrap legacy TCP devices), fleet (signed
+  fleet-wide algorithm switch + drill), receipts (signed, hash-chained receipts)
 """
 from __future__ import annotations
 
@@ -141,10 +143,18 @@ def cmd_ohttp_serve(a):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     keys = GatewayKeys(a.keyring, a.bundle)
     clients = ClientRegistry.load(a.clients) if a.clients else None
+    receipts = None
+    if a.receipts_log:
+        from .receipts import ReceiptLog
+
+        receipts = ReceiptLog(a.receipts_log, _signer(a), fsync=not a.receipts_no_fsync)
     app = create_ohttp_gateway_app(
         keys, upstream_url=a.upstream, clients=clients, require_client_auth=a.require_client_auth,
         allowed_prefixes=tuple(a.allow_prefix or ["/"]), allowed_methods=tuple(a.allow_method or DEFAULT_METHODS),
-        max_message_bytes=a.max_body, window=a.window, rate=a.rate)
+        max_message_bytes=a.max_body, window=a.window, rate=a.rate,
+        receipts=receipts, receipt_fail_open=a.receipts_fail_open)
+    if receipts is not None:
+        print(f"signed receipts -> {a.receipts_log} ({'fail-open' if a.receipts_fail_open else 'fail-closed'})")
     print(f"PQC-2 (OHTTP + X-Wing) gateway -> upstream {a.upstream}; {len(keys.by_id)} key(s); "
           f"client auth {'REQUIRED' if a.require_client_auth else ('optional' if clients else 'off')}")
     uvicorn.run(app, host=a.host, port=a.port, ssl_certfile=a.tls_cert, ssl_keyfile=a.tls_key, log_level="warning")
@@ -272,6 +282,12 @@ def main(argv=None):
     os_.add_argument("--max-body", type=int, default=10 * 1024 * 1024)
     os_.add_argument("--window", type=int, default=60, help="accepted clock skew / replay window (s)")
     os_.add_argument("--rate", type=float, default=200.0, help="requests/sec per client IP")
+    os_.add_argument("--receipts-log", help="write a signed receipt for every request to this JSON Lines file "
+                                           "(needs a signer option; see docs/RECEIPTS.md)")
+    os_.add_argument("--receipts-fail-open", action="store_true",
+                     help="answer normally even if a receipt cannot be written (default: fail closed, 503)")
+    os_.add_argument("--receipts-no-fsync", action="store_true", help="do not fsync after each receipt")
+    signer_args(os_)
     os_.set_defaults(func=cmd_ohttp_serve)
 
     oq = sub.add_parser("ohttp-request", help="PQC-2: send one request through the gateway")
@@ -293,6 +309,17 @@ def main(argv=None):
 
     i = sub.add_parser("info", help="show effective mode/parameters and the size table")
     i.set_defaults(func=cmd_info)
+
+    # Differentiators (prototypes, see docs/DIFFERENTIATORS.md)
+    from .edge_cli import add_cli as edge_cli
+    from .exposure_cli import add_cli as exposure_cli
+    from .fleet_cli import add_cli as fleet_cli
+    from .receipts_cli import add_cli as receipts_cli
+
+    exposure_cli(sub)
+    edge_cli(sub)
+    fleet_cli(sub)
+    receipts_cli(sub)
 
     a = p.parse_args(argv)
     a.func(a)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from typing import NamedTuple
 
 GROUP = "X25519MLKEM768"
 
@@ -19,28 +20,44 @@ def openssl_version(openssl: str = "openssl") -> tuple[int, int]:
     return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
 
 
-def check(target: str, openssl: str = "openssl", timeout: float = 15.0) -> bool:
+class ProbeResult(NamedTuple):
+    """Outcome of one probe. ``ok`` is True (hybrid PQ negotiated), False (handshake with only the
+    hybrid group failed) or None (could not determine: no/old openssl, timeout, bad target)."""
+    ok: bool | None
+    detail: str
+
+
+def probe(target: str, openssl: str = "openssl", timeout: float = 15.0) -> ProbeResult:
+    """Non-printing check of one ``host[:port]`` target (default port 443)."""
+    if not isinstance(target, str) or not target or target.startswith("-") or any(c.isspace() for c in target):
+        return ProbeResult(None, "invalid target (expected host:port)")
     if ":" not in target:
         target += ":443"
     try:
         ver = openssl_version(openssl)
     except (OSError, subprocess.SubprocessError):
-        print(f"cannot run {openssl!r}; install OpenSSL 3.5+ or pass --openssl")
-        return False
+        return ProbeResult(None, f"cannot run {openssl!r}; install OpenSSL 3.5+ or pass --openssl")
     if ver < (3, 5):
-        print(f"OpenSSL {ver[0]}.{ver[1]} is too old to offer {GROUP}; use 3.5+ (e.g. the openssl:3.5 container)")
-        return False
+        return ProbeResult(None, f"OpenSSL {ver[0]}.{ver[1]} is too old to offer {GROUP}; "
+                                 "use 3.5+ (e.g. the openssl:3.5 container)")
     host = target.rsplit(":", 1)[0]
     try:
         p = subprocess.run([openssl, "s_client", "-connect", target, "-servername", host, "-groups", GROUP,
                             "-tls1_3", "-brief"], input="", capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        print(f"{target}: timeout")
-        return False
+        return ProbeResult(None, f"{target}: timeout")
+    except (OSError, subprocess.SubprocessError):
+        return ProbeResult(None, f"{target}: cannot run {openssl!r}")
     out = p.stdout + p.stderr
     ok = p.returncode == 0 and ("CONNECTION ESTABLISHED" in out or "Protocol version: TLSv1.3" in out)
     if ok:
-        print(f"{target}: OK - negotiated hybrid post-quantum key exchange ({GROUP})")
-    else:
-        print(f"{target}: NOT PQ - handshake with only {GROUP} offered failed (classical-only server or middlebox)")
-    return ok
+        return ProbeResult(True, f"{target}: OK - negotiated hybrid post-quantum key exchange ({GROUP})")
+    return ProbeResult(False, f"{target}: NOT PQ - handshake with only {GROUP} offered failed "
+                              "(classical-only server or middlebox)")
+
+
+def check(target: str, openssl: str = "openssl", timeout: float = 15.0) -> bool:
+    """Print the result of :func:`probe` and return True only if hybrid PQ was negotiated."""
+    result = probe(target, openssl, timeout)
+    print(result.detail)
+    return result.ok is True
