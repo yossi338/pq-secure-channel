@@ -288,6 +288,12 @@ def test_max_connections_and_no_clock():
             assert await device_roundtrip(p1, b"x") == b""       # unwrap requires a clock
             await wait_for_stat(strict, "error: replay")
             assert await device_roundtrip(p2, b"ok") == b"ok"    # --allow-no-clock
+            # the finished connection may still be winding down: wait until its slot is free
+            for _ in range(250):
+                if w2.active == 0:
+                    break
+                await asyncio.sleep(0.02)
+            assert w2.active == 0
             # second concurrent connection over the limit is refused
             r, w = await asyncio.open_connection("127.0.0.1", p2)
             w.write(b"hold")
