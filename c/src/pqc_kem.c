@@ -38,7 +38,7 @@ static const uint8_t XWING_LABEL[6] = { 0x5c, 0x2e, 0x2f, 0x2f, 0x5e, 0x5c };
 static int x25519_checked(uint8_t out[32], const uint8_t sk[32], const uint8_t pk[32])
 {
     pqc_port_x25519(out, sk, pk);
-    pqc_burn_stack(1024);
+    pqc_burn_stack(PQC_BURN_X25519);
     if (pqc_ct_is_zero(out, 32)) {
         pqc_wipe(out, 32);
         return PQC_ERR_KEY;
@@ -54,7 +54,7 @@ void pqc_dhkem_x25519_derive_keypair(uint8_t sk[32], uint8_t pk[32], const uint8
     pqc_labeled_extract(prk, NULL, 0, DHKEM_SUITE_ID, sizeof DHKEM_SUITE_ID, PQC_LABEL("dkp_prk"), &in, 1);
     pqc_labeled_expand(sk, 32, prk, DHKEM_SUITE_ID, sizeof DHKEM_SUITE_ID, PQC_LABEL("sk"), NULL, 0);
     pqc_port_x25519(pk, sk, X25519_BASE);
-    pqc_burn_stack(1024);
+    pqc_burn_stack(PQC_BURN_X25519);
     pqc_wipe(prk, sizeof prk);
 }
 

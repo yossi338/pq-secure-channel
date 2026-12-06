@@ -21,6 +21,16 @@ uint32_t pqc_ct_is_zero(const uint8_t *p, size_t n); /* 1 if all zero, constant 
 #ifndef PQC_CONFIG_BURN_STACK
 #define PQC_CONFIG_BURN_STACK 1   /* scrub vendored code's stack temporaries after each call */
 #endif
+/* bytes scrubbed below the API function's frame (cover the measured depth of the vendored code) */
+#ifndef PQC_BURN_CONNECT
+#define PQC_BURN_CONNECT 2048
+#endif
+#ifndef PQC_BURN_MESSAGE
+#define PQC_BURN_MESSAGE 2048
+#endif
+#ifndef PQC_BURN_X25519
+#define PQC_BURN_X25519 1536
+#endif
 
 /* A (pointer, length) slice; used to feed concatenations without copying. */
 typedef struct {

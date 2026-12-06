@@ -10,6 +10,7 @@
  *   the pqchannel RNG callback through enc_derand; no global randombytes() is needed).
  *   PQC_CONFIG_DEVICE_ONLY additionally sets MLK_CONFIG_NO_KEYPAIR_API and MLK_CONFIG_NO_DECAPS_API
  *   (device firmware never needs them) and drops the test helpers below.
+ *   MLK_CONFIG_SERIAL_FIPS202_ONLY unless PQC_CONFIG_FIPS202_X4 is defined.
  *   PQC_CONFIG_NO_MLKEM1024 leaves ML-KEM-1024 out.
  *
  * mlkem-native zeroizes its own secret intermediates (mlk_zeroize, inline-asm barrier on GCC/clang).
@@ -21,6 +22,11 @@
 #define MLK_CONFIG_NAMESPACE_PREFIX pqc_mlk
 #define MLK_CONFIG_INTERNAL_API_QUALIFIER static
 #define MLK_CONFIG_NO_RANDOMIZED_API
+/* one Keccak state at a time when sampling the matrix: ~2 KB less stack and fewer instructions on
+ * 32-bit MCUs without SIMD (measured on Cortex-M4); same results. -DPQC_CONFIG_FIPS202_X4 undoes it. */
+#ifndef PQC_CONFIG_FIPS202_X4
+#define MLK_CONFIG_SERIAL_FIPS202_ONLY
+#endif
 #ifdef PQC_CONFIG_DEVICE_ONLY
 #define MLK_CONFIG_NO_KEYPAIR_API
 #define MLK_CONFIG_NO_DECAPS_API

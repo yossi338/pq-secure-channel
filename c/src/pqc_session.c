@@ -229,7 +229,7 @@ out:
     pqc_wipe(k_up, sizeof k_up);
     pqc_wipe(k_down, sizeof k_down);
     pqc_wipe(sid, sizeof sid);
-    pqc_burn_stack(2048);   /* SHA-256 / AES temporaries of the vendored code */
+    pqc_burn_stack(PQC_BURN_CONNECT);   /* SHA-256 / AES / X25519 temporaries of the vendored code */
     return rc;
 }
 
@@ -267,7 +267,7 @@ int pqc_session_seal(pqc_session *s,
     pqc_port_aes_gcm(1, s->priv_k_up, 32, nonce, out, PQC_HEADER_LEN, aad, aad_len,
                      out + PQC_HEADER_LEN, payload_len, out + PQC_HEADER_LEN + payload_len);
     *out_len = payload_len + PQC_MESSAGE_OVERHEAD;
-    pqc_burn_stack(1024);
+    pqc_burn_stack(PQC_BURN_MESSAGE);
     return PQC_OK;
 }
 
@@ -333,12 +333,12 @@ int pqc_session_open(pqc_session *s,
     nonce_of(nonce, n);
     if (pqc_port_aes_gcm(0, s->priv_k_down, 32, nonce, hdr, PQC_HEADER_LEN, aad, aad_len, out, ct_len, tag) != 0) {
         pqc_wipe(out, ct_len);
-        pqc_burn_stack(1024);
+        pqc_burn_stack(PQC_BURN_MESSAGE);
         return PQC_ERR_AUTH;
     }
     window_mark(s, n);
     *out_len = ct_len;
-    pqc_burn_stack(1024);
+    pqc_burn_stack(PQC_BURN_MESSAGE);
     return PQC_OK;
 }
 
