@@ -1,0 +1,5 @@
+# fetched sources (bench/mcu/fetch_deps.py) and build output; never committed
+third_party/
+.build/
+# quick (CI) runs write here
+results/quick/

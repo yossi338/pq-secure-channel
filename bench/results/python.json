@@ -1,0 +1,729 @@
+{
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "logical_cpus": 2,
+    "machine": "x86_64",
+    "os": "Linux 6.18.44-fc-v1252",
+    "python": "3.13.18",
+    "python_impl": "CPython",
+    "cryptography": "50.0.1",
+    "openssl": "OpenSSL 4.0.2 25 Aug 2026",
+    "pqchannel": "0.5.0",
+    "timer": "time.perf_counter_ns",
+    "date": "2026-12-07"
+  },
+  "quick": false,
+  "method": {
+    "warmup": true,
+    "gc_disabled_while_sampling": true,
+    "stat": "median and p95",
+    "min_time_s_per_case": 1.0,
+    "min_samples": 50
+  },
+  "sessions": [
+    {
+      "kem": "X-Wing",
+      "auth": "none",
+      "hello_bytes": 1167,
+      "device_create": {
+        "median_us": 125.153,
+        "p95_us": 197.909,
+        "ops_per_s": 7990.2,
+        "samples": 6826,
+        "batch": 1
+      },
+      "server_accept": {
+        "median_us": 267.426,
+        "p95_us": 308.4,
+        "ops_per_s": 3739.4,
+        "samples": 395,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "X-Wing",
+      "auth": "psk",
+      "hello_bytes": 1167,
+      "device_create": {
+        "median_us": 119.917,
+        "p95_us": 152.26,
+        "ops_per_s": 8339.1,
+        "samples": 7914,
+        "batch": 1
+      },
+      "server_accept": {
+        "median_us": 189.722,
+        "p95_us": 223.993,
+        "ops_per_s": 5270.9,
+        "samples": 395,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "X-Wing",
+      "auth": "signature (Ed25519+ML-DSA-65)",
+      "hello_bytes": 4545,
+      "device_create": {
+        "median_us": 935.323,
+        "p95_us": 2307.026,
+        "ops_per_s": 1069.1,
+        "samples": 892,
+        "batch": 1
+      },
+      "server_accept": {
+        "median_us": 449.598,
+        "p95_us": 492.017,
+        "ops_per_s": 2224.2,
+        "samples": 95,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "ML-KEM-768",
+      "auth": "none",
+      "hello_bytes": 1135,
+      "device_create": {
+        "median_us": 58.099,
+        "p95_us": 82.453,
+        "ops_per_s": 17212.0,
+        "samples": 16284,
+        "batch": 1
+      },
+      "server_accept": {
+        "median_us": 126.738,
+        "p95_us": 156.243,
+        "ops_per_s": 7890.3,
+        "samples": 395,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "ML-KEM-768",
+      "auth": "psk",
+      "hello_bytes": 1135,
+      "device_create": {
+        "median_us": 58.852,
+        "p95_us": 83.28,
+        "ops_per_s": 16991.6,
+        "samples": 16096,
+        "batch": 1
+      },
+      "server_accept": {
+        "median_us": 127.919,
+        "p95_us": 153.842,
+        "ops_per_s": 7817.4,
+        "samples": 395,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "ML-KEM-1024",
+      "auth": "none",
+      "hello_bytes": 1615,
+      "device_create": {
+        "median_us": 72.012,
+        "p95_us": 116.142,
+        "ops_per_s": 13886.6,
+        "samples": 12239,
+        "batch": 1
+      },
+      "server_accept": {
+        "median_us": 185.272,
+        "p95_us": 268.697,
+        "ops_per_s": 5397.5,
+        "samples": 395,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "ML-KEM-1024",
+      "auth": "psk",
+      "hello_bytes": 1615,
+      "device_create": {
+        "median_us": 75.114,
+        "p95_us": 131.243,
+        "ops_per_s": 13313.1,
+        "samples": 11044,
+        "batch": 1
+      },
+      "server_accept": {
+        "median_us": 197.622,
+        "p95_us": 265.108,
+        "ops_per_s": 5060.2,
+        "samples": 395,
+        "batch": 1
+      }
+    }
+  ],
+  "messages": [
+    {
+      "payload_bytes": 16,
+      "message_bytes": 50,
+      "device_seal": {
+        "median_us": 0.881,
+        "p95_us": 1.524,
+        "ops_per_s": 1135659.7,
+        "samples": 20000,
+        "batch": 11,
+        "MB_per_s": 18.16
+      },
+      "server_open": {
+        "median_us": 1.824,
+        "p95_us": 2.05,
+        "ops_per_s": 548245.6,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 8.77
+      },
+      "server_seal": {
+        "median_us": 0.927,
+        "p95_us": 1.472,
+        "ops_per_s": 1078312.4,
+        "samples": 20000,
+        "batch": 8,
+        "MB_per_s": 17.26
+      },
+      "device_open": {
+        "median_us": 1.458,
+        "p95_us": 1.66,
+        "ops_per_s": 685871.1,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 10.97
+      }
+    },
+    {
+      "payload_bytes": 64,
+      "message_bytes": 98,
+      "device_seal": {
+        "median_us": 0.874,
+        "p95_us": 0.936,
+        "ops_per_s": 1144704.1,
+        "samples": 20000,
+        "batch": 17,
+        "MB_per_s": 73.23
+      },
+      "server_open": {
+        "median_us": 1.836,
+        "p95_us": 2.088,
+        "ops_per_s": 544662.3,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 34.86
+      },
+      "server_seal": {
+        "median_us": 0.924,
+        "p95_us": 1.505,
+        "ops_per_s": 1082580.6,
+        "samples": 20000,
+        "batch": 16,
+        "MB_per_s": 69.26
+      },
+      "device_open": {
+        "median_us": 1.432,
+        "p95_us": 1.617,
+        "ops_per_s": 698324.0,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 44.69
+      }
+    },
+    {
+      "payload_bytes": 256,
+      "message_bytes": 290,
+      "device_seal": {
+        "median_us": 0.892,
+        "p95_us": 0.967,
+        "ops_per_s": 1121006.4,
+        "samples": 20000,
+        "batch": 18,
+        "MB_per_s": 287.0
+      },
+      "server_open": {
+        "median_us": 2.37,
+        "p95_us": 2.988,
+        "ops_per_s": 421940.9,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 108.02
+      },
+      "server_seal": {
+        "median_us": 0.942,
+        "p95_us": 1.607,
+        "ops_per_s": 1061289.5,
+        "samples": 20000,
+        "batch": 16,
+        "MB_per_s": 271.76
+      },
+      "device_open": {
+        "median_us": 1.525,
+        "p95_us": 1.823,
+        "ops_per_s": 655737.7,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 167.87
+      }
+    },
+    {
+      "payload_bytes": 1024,
+      "message_bytes": 1058,
+      "device_seal": {
+        "median_us": 1.076,
+        "p95_us": 1.407,
+        "ops_per_s": 928998.0,
+        "samples": 20000,
+        "batch": 14,
+        "MB_per_s": 951.67
+      },
+      "server_open": {
+        "median_us": 2.051,
+        "p95_us": 2.387,
+        "ops_per_s": 487567.0,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 499.27
+      },
+      "server_seal": {
+        "median_us": 1.097,
+        "p95_us": 1.748,
+        "ops_per_s": 911636.4,
+        "samples": 20000,
+        "batch": 14,
+        "MB_per_s": 933.45
+      },
+      "device_open": {
+        "median_us": 1.698,
+        "p95_us": 1.977,
+        "ops_per_s": 588928.2,
+        "samples": 1595,
+        "batch": 1,
+        "MB_per_s": 603.06
+      }
+    },
+    {
+      "payload_bytes": 16384,
+      "message_bytes": 16418,
+      "device_seal": {
+        "median_us": 2.357,
+        "p95_us": 4.312,
+        "ops_per_s": 424345.3,
+        "samples": 20000,
+        "batch": 7,
+        "MB_per_s": 6951.21
+      },
+      "server_open": {
+        "median_us": 4.814,
+        "p95_us": 5.354,
+        "ops_per_s": 207727.5,
+        "samples": 395,
+        "batch": 1,
+        "MB_per_s": 3403.41
+      },
+      "server_seal": {
+        "median_us": 2.344,
+        "p95_us": 4.226,
+        "ops_per_s": 426621.2,
+        "samples": 20000,
+        "batch": 7,
+        "MB_per_s": 6989.76
+      },
+      "device_open": {
+        "median_us": 4.35,
+        "p95_us": 4.78,
+        "ops_per_s": 229885.1,
+        "samples": 395,
+        "batch": 1,
+        "MB_per_s": 3766.44
+      }
+    }
+  ],
+  "kem": [
+    {
+      "kem": "DHKEM-X25519",
+      "public_key_bytes": 37,
+      "ciphertext_bytes": 37,
+      "envelope_overhead_bytes": 53,
+      "keygen": {
+        "median_us": 40.337,
+        "p95_us": 58.365,
+        "ops_per_s": 24791.1,
+        "samples": 20000,
+        "batch": 1
+      },
+      "encapsulate": {
+        "median_us": 63.354,
+        "p95_us": 97.183,
+        "ops_per_s": 15784.3,
+        "samples": 13763,
+        "batch": 1
+      },
+      "decapsulate": {
+        "median_us": 82.155,
+        "p95_us": 127.24,
+        "ops_per_s": 12172.1,
+        "samples": 12007,
+        "batch": 1
+      },
+      "envelope_seal_1KiB": {
+        "median_us": 82.936,
+        "p95_us": 134.542,
+        "ops_per_s": 12057.6,
+        "samples": 10480,
+        "batch": 1
+      },
+      "envelope_open_1KiB": {
+        "median_us": 81.977,
+        "p95_us": 126.543,
+        "ops_per_s": 12198.5,
+        "samples": 10700,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "ML-KEM-768",
+      "public_key_bytes": 1189,
+      "ciphertext_bytes": 1093,
+      "envelope_overhead_bytes": 1109,
+      "keygen": {
+        "median_us": 105.301,
+        "p95_us": 140.505,
+        "ops_per_s": 9496.6,
+        "samples": 8863,
+        "batch": 1
+      },
+      "encapsulate": {
+        "median_us": 33.725,
+        "p95_us": 49.137,
+        "ops_per_s": 29651.6,
+        "samples": 20000,
+        "batch": 1
+      },
+      "decapsulate": {
+        "median_us": 98.092,
+        "p95_us": 129.185,
+        "ops_per_s": 10194.5,
+        "samples": 9535,
+        "batch": 1
+      },
+      "envelope_seal_1KiB": {
+        "median_us": 49.591,
+        "p95_us": 73.606,
+        "ops_per_s": 20164.9,
+        "samples": 19083,
+        "batch": 1
+      },
+      "envelope_open_1KiB": {
+        "median_us": 116.923,
+        "p95_us": 174.548,
+        "ops_per_s": 8552.6,
+        "samples": 7805,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "ML-KEM-1024",
+      "public_key_bytes": 1573,
+      "ciphertext_bytes": 1573,
+      "envelope_overhead_bytes": 1589,
+      "keygen": {
+        "median_us": 160.08,
+        "p95_us": 280.964,
+        "ops_per_s": 6246.9,
+        "samples": 5454,
+        "batch": 1
+      },
+      "encapsulate": {
+        "median_us": 62.153,
+        "p95_us": 106.892,
+        "ops_per_s": 16089.3,
+        "samples": 15769,
+        "batch": 1
+      },
+      "decapsulate": {
+        "median_us": 133.254,
+        "p95_us": 154.673,
+        "ops_per_s": 7504.5,
+        "samples": 7230,
+        "batch": 1
+      },
+      "envelope_seal_1KiB": {
+        "median_us": 63.328,
+        "p95_us": 88.032,
+        "ops_per_s": 15790.7,
+        "samples": 14986,
+        "batch": 1
+      },
+      "envelope_open_1KiB": {
+        "median_us": 156.8,
+        "p95_us": 301.488,
+        "ops_per_s": 6377.6,
+        "samples": 5344,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "X-Wing",
+      "public_key_bytes": 1221,
+      "ciphertext_bytes": 1125,
+      "envelope_overhead_bytes": 1141,
+      "keygen": {
+        "median_us": 224.926,
+        "p95_us": 426.076,
+        "ops_per_s": 4445.9,
+        "samples": 3913,
+        "batch": 1
+      },
+      "encapsulate": {
+        "median_us": 92.251,
+        "p95_us": 164.074,
+        "ops_per_s": 10840.0,
+        "samples": 9395,
+        "batch": 1
+      },
+      "decapsulate": {
+        "median_us": 174.729,
+        "p95_us": 308.13,
+        "ops_per_s": 5723.1,
+        "samples": 4829,
+        "batch": 1
+      },
+      "envelope_seal_1KiB": {
+        "median_us": 113.871,
+        "p95_us": 203.758,
+        "ops_per_s": 8781.9,
+        "samples": 7152,
+        "batch": 1
+      },
+      "envelope_open_1KiB": {
+        "median_us": 180.685,
+        "p95_us": 223.819,
+        "ops_per_s": 5534.5,
+        "samples": 5153,
+        "batch": 1
+      }
+    },
+    {
+      "kem": "MLKEM1024-P384",
+      "public_key_bytes": 1670,
+      "ciphertext_bytes": 1670,
+      "envelope_overhead_bytes": 1686,
+      "keygen": {
+        "median_us": 521.122,
+        "p95_us": 898.368,
+        "ops_per_s": 1918.9,
+        "samples": 1680,
+        "batch": 1
+      },
+      "encapsulate": {
+        "median_us": 443.337,
+        "p95_us": 624.753,
+        "ops_per_s": 2255.6,
+        "samples": 2054,
+        "batch": 1
+      },
+      "decapsulate": {
+        "median_us": 645.594,
+        "p95_us": 1066.633,
+        "ops_per_s": 1549.0,
+        "samples": 1445,
+        "batch": 1
+      },
+      "envelope_seal_1KiB": {
+        "median_us": 472.182,
+        "p95_us": 814.722,
+        "ops_per_s": 2117.8,
+        "samples": 1916,
+        "batch": 1
+      },
+      "envelope_open_1KiB": {
+        "median_us": 690.054,
+        "p95_us": 1158.139,
+        "ops_per_s": 1449.2,
+        "samples": 1304,
+        "batch": 1
+      }
+    }
+  ],
+  "sign": [
+    {
+      "scheme": "Ed25519",
+      "public_key_bytes": 37,
+      "signature_bytes": 69,
+      "keygen": {
+        "median_us": 39.734,
+        "p95_us": 57.316,
+        "ops_per_s": 25167.4,
+        "samples": 20000,
+        "batch": 1
+      },
+      "sign_1KiB": {
+        "median_us": 56.831,
+        "p95_us": 85.6,
+        "ops_per_s": 17596.0,
+        "samples": 15703,
+        "batch": 1
+      },
+      "verify_1KiB": {
+        "median_us": 89.332,
+        "p95_us": 106.529,
+        "ops_per_s": 11194.3,
+        "samples": 10472,
+        "batch": 1
+      }
+    },
+    {
+      "scheme": "ML-DSA-65",
+      "public_key_bytes": 1957,
+      "signature_bytes": 3314,
+      "keygen": {
+        "median_us": 162.824,
+        "p95_us": 187.414,
+        "ops_per_s": 6141.6,
+        "samples": 5947,
+        "batch": 1
+      },
+      "sign_1KiB": {
+        "median_us": 725.898,
+        "p95_us": 1947.328,
+        "ops_per_s": 1377.6,
+        "samples": 1145,
+        "batch": 1
+      },
+      "verify_1KiB": {
+        "median_us": 145.446,
+        "p95_us": 244.017,
+        "ops_per_s": 6875.4,
+        "samples": 6278,
+        "batch": 1
+      }
+    },
+    {
+      "scheme": "ML-DSA-87",
+      "public_key_bytes": 2597,
+      "signature_bytes": 4632,
+      "keygen": {
+        "median_us": 224.03,
+        "p95_us": 253.955,
+        "ops_per_s": 4463.7,
+        "samples": 4363,
+        "batch": 1
+      },
+      "sign_1KiB": {
+        "median_us": 890.671,
+        "p95_us": 2151.547,
+        "ops_per_s": 1122.7,
+        "samples": 971,
+        "batch": 1
+      },
+      "verify_1KiB": {
+        "median_us": 226.251,
+        "p95_us": 255.842,
+        "ops_per_s": 4419.9,
+        "samples": 4315,
+        "batch": 1
+      }
+    },
+    {
+      "scheme": "Ed25519+ML-DSA-65",
+      "public_key_bytes": 1989,
+      "signature_bytes": 3378,
+      "keygen": {
+        "median_us": 197.409,
+        "p95_us": 229.056,
+        "ops_per_s": 5065.6,
+        "samples": 4932,
+        "batch": 1
+      },
+      "sign_1KiB": {
+        "median_us": 788.316,
+        "p95_us": 2009.174,
+        "ops_per_s": 1268.5,
+        "samples": 1046,
+        "batch": 1
+      },
+      "verify_1KiB": {
+        "median_us": 241.022,
+        "p95_us": 294.328,
+        "ops_per_s": 4149.0,
+        "samples": 4008,
+        "batch": 1
+      }
+    },
+    {
+      "scheme": "Ed25519+ML-DSA-87",
+      "public_key_bytes": 2629,
+      "signature_bytes": 4696,
+      "keygen": {
+        "median_us": 262.645,
+        "p95_us": 461.641,
+        "ops_per_s": 3807.4,
+        "samples": 3440,
+        "batch": 1
+      },
+      "sign_1KiB": {
+        "median_us": 959.543,
+        "p95_us": 2352.461,
+        "ops_per_s": 1042.2,
+        "samples": 863,
+        "batch": 1
+      },
+      "verify_1KiB": {
+        "median_us": 321.861,
+        "p95_us": 410.729,
+        "ops_per_s": 3106.9,
+        "samples": 2990,
+        "batch": 1
+      }
+    }
+  ],
+  "ohttp": {
+    "encapsulation_roundtrip_MLKEM768-X25519 (X-Wing)": {
+      "median_us": 363.265,
+      "p95_us": 617.148,
+      "ops_per_s": 2752.8,
+      "samples": 2438,
+      "batch": 1,
+      "request_bytes": 1479,
+      "inner_request_bytes": 336
+    },
+    "encapsulation_roundtrip_ML-KEM-768": {
+      "median_us": 212.013,
+      "p95_us": 289.279,
+      "ops_per_s": 4716.7,
+      "samples": 4355,
+      "batch": 1,
+      "request_bytes": 1447,
+      "inner_request_bytes": 336
+    },
+    "gateway_roundtrip": {
+      "ohttp": {
+        "median_us": 1939.816,
+        "p95_us": 2974.144,
+        "ops_per_s": 515.5,
+        "samples": 474,
+        "batch": 1
+      },
+      "plain_baseline": {
+        "median_us": 389.071,
+        "p95_us": 479.015,
+        "ops_per_s": 2570.2,
+        "samples": 2000,
+        "batch": 1
+      },
+      "payload_bytes": 256,
+      "kem": "X-Wing",
+      "note": "in-process ASGI via Starlette TestClient; includes client + gateway + upstream app"
+    }
+  },
+  "edge": {
+    "bytes_per_run": 67108864,
+    "runs": 3,
+    "write_chunk_bytes": 65536,
+    "tunnel_MB_per_s": 373.1,
+    "direct_tcp_MB_per_s": 1693.8,
+    "tunnel_connect_first_byte_ms": 1.151,
+    "direct_connect_first_byte_ms": 0.12,
+    "note": "single process, single asyncio loop; tunnel = wrap + unwrap on the same core, records of up to 16 KiB (edge MAX_CHUNK), X-Wing session, no device auth"
+  },
+  "runtime_s": 57.7
+}
