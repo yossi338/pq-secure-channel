@@ -114,6 +114,8 @@ def mcu_section(m: dict) -> list[str]:
          f"{e['m4_time_estimate']}; they ignore flash wait states, bus contention and pipeline effects "
          "(see README.md). Stack = peak stack of the call, measured by painting.", ""]
     for name, t in m["targets"].items():
+        if name.startswith("pqchannel-c"):
+            continue
         L += [f"### {name}", "", t["description"] + ".", ""]
         host = t["host"]["timing"]
         L += ["| arch | profile | op | instructions | rough M4 cycles | ms @ 64 MHz | ms @ 168 MHz | peak stack (B) |",
@@ -217,6 +219,157 @@ def mlkem_notes(m: dict) -> list[str]:
     return L
 
 
+PQC_SIZES = (16, 64, 256, 1024)
+PQC_CONNECTS = (("connect_xwing_none", "X-Wing", "none"), ("connect_xwing_psk", "X-Wing", "psk"),
+                ("connect_mlkem768_none", "ML-KEM-768", "none"), ("connect_mlkem768_psk", "ML-KEM-768", "psk"),
+                ("connect_mlkem1024_psk", "ML-KEM-1024", "psk"), ("connect_x25519_none", "DHKEM-X25519", "none"))
+LIB_GROUPS = ("pqchannel-c", "mlkem-native", "bearssl", "runtime")
+
+
+def _ms(instr: int, mhz: int) -> str:
+    return f"~{instr * 1.3 / (mhz * 1e3):.1f}"
+
+
+def _py_device(py: dict | None, op: str) -> float | None:
+    """Python device-side median (us) for a shim op name, from python.json."""
+    if not py:
+        return None
+    for name, kem, auth in PQC_CONNECTS:
+        if op == name:
+            for r in py.get("sessions", []):
+                if r["kem"] == kem and r["auth"] == auth:
+                    return r["device_create"]["median_us"]
+            return None
+    kind, _, n = op.partition("_")
+    for r in py.get("messages", []):
+        if n.isdigit() and r["payload_bytes"] == int(n):
+            return r["device_seal" if kind == "seal" else "device_open"]["median_us"]
+    return None
+
+
+def pqchannel_section(m: dict, py: dict | None) -> list[str]:
+    t = m["targets"].get("pqchannel-c")
+    if not t:
+        return []
+    B = {(b["arch"], b["profile"]): b for b in t["builds"]}
+    ops = {k: {o["op"]: o for o in b["ops"]} for k, b in B.items()}
+    host = t["host"]["timing"]
+    cols = [k for k in (("cortex-m4", "O2"), ("cortex-m4", "Os"), ("rv32imc", "O2"), ("rv32imc", "Os")) if k in B]
+    m4 = ("cortex-m4", "O2") if ("cortex-m4", "O2") in ops else cols[0]
+    L = ["## pqchannel-c device SDK (`c/`), emulated Cortex-M4 / RV32IMC and host-native", "",
+         t["description"] + ". Inputs are the device KATs (`c/tests/kat/device_hello_v1.json`: server keys, "
+         "PSKs, timestamps, recorded RNG streams); flags as in `c/README.md` (`-ffreestanding`, "
+         "`-DPQC_CONFIG_DEVICE_ONLY`, `-DBR_*_UNALIGNED=0`) plus this harness's common flags. "
+         "Messages: 64-message replay window, aad = 17-byte MQTT-like topic; `open_*` include restoring a "
+         "104-byte session snapshot (`session_restore`, a few hundred instructions) so they are repeatable.", "",
+         "### Executed instructions per call", "",
+         "| op | " + " | ".join(f"{a} {p}" for a, p in cols) + " | rough M4 ms @ 64 / 168 MHz | peak stack M4 / RV32 (B) | host-native |",
+         "|---|" + "---:|" * len(cols) + "---:|---:|---:|"]
+    for op in ops[m4]:
+        if op == "session_restore":
+            continue
+        ins = [ops[c][op]["instructions"] if op in ops[c] else None for c in cols]
+        i4 = ops[m4][op]["instructions"]
+        rv = ops.get(("rv32imc", "O2"), {}).get(op)
+        h = host.get(op)
+        L.append(f"| {op} | " + " | ".join(_n(x) for x in ins)
+                 + f" | {_ms(i4, 64)} / {_ms(i4, 168)} | {ops[m4][op]['stack_bytes']:,} / "
+                 + (f"{rv['stack_bytes']:,}" if rv else "-") + " | "
+                 + (f"{h['median_ns'] / 1e3:,.1f} us" if h else "-") + " |")
+    L += ["", "Rough ms use the M4 -O2 count x 1.3 cycles/instruction (assumption, see README). Host-native: "
+          + t["host"]["build"] + ", median.", ""]
+    noburn = m["targets"].get("pqchannel-c-noburn")
+    if noburn:
+        nb = {(b["arch"], b["profile"]): {o["op"]: o for o in b["ops"]} for b in noburn["builds"]}
+        if m4 in nb:
+            L += ["Peak stack with and without the library's stack scrubbing (`PQC_CONFIG_BURN_STACK`, default on; "
+                  f"{m4[0]} {m4[1]}):", "", "| op | scrubbing on (default) | scrubbing off |", "|---|---:|---:|"]
+            for op in ("connect_xwing_psk", "connect_mlkem768_psk", "connect_mlkem1024_psk", "connect_x25519_none",
+                       "seal_64", "open_64"):
+                if op in ops[m4] and op in nb[m4]:
+                    L.append(f"| {op} | {ops[m4][op]['stack_bytes']:,} | {nb[m4][op]['stack_bytes']:,} |")
+            L.append("")
+    prof = B[m4].get("function_profile")
+    if prof:
+        L += [f"Where the instructions go ({m4[0]} {m4[1]}, share of the call):", ""]
+        for op in ("connect_xwing_psk", "connect_mlkem768_psk", "seal_1024"):
+            if op in prof:
+                L.append(f"- `{op}`: " + ", ".join(f"{x['function']} {x['share'] * 100:.0f}%" for x in prof[op][:6]))
+        L.append("")
+    # sizes
+    L += ["### Linked device library size (`--gc-sections`, bytes)", "",
+          "Library = pqchannel-c + mlkem-native + BearSSL subset + the `memcpy`/`memset` runtime; excludes the "
+          "benchmark shim and its buffers. `.data` / `.bss` of the library: see last column.", "",
+          "| build | arch | profile | pqchannel-c | mlkem-native | BearSSL | runtime | library .text | library .rodata | library .data + .bss |",
+          "|---|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for tname, label in (("pqchannel-c-min", "X-Wing + ML-KEM-768"), ("pqchannel-c", "all four KEMs")):
+        tt = m["targets"].get(tname)
+        for b in (tt or {}).get("builds", []):
+            g = b["sizes"]["by_group"]
+            z = {"text": 0, "rodata": 0, "data": 0, "bss": 0}
+            txt = sum(g.get(k, z)["text"] for k in LIB_GROUPS)
+            ro = sum(g.get(k, z)["rodata"] for k in LIB_GROUPS)
+            ram = sum(g.get(k, z)["data"] + g.get(k, z)["bss"] for k in LIB_GROUPS)
+            L.append(f"| {label} | {b['arch']} | {b['profile']} | "
+                     + " | ".join(f"{g.get(k, z)['text']:,}" for k in LIB_GROUPS)
+                     + f" | **{txt:,}** | {ro:,} | {ram:,} |")
+    L += ["", "Static RAM the application provides: `pqc_session` 104 B per session, the hello buffer "
+          "(1,167 B for X-Wing with a 10-byte device id, 1,135 B for ML-KEM-768) and one message buffer "
+          "(payload + 34 B); plus the stack above. Merged string constants (~0.4-0.5 KB `.rodata` attributed "
+          "to no single object, mostly the shim's op names) are not counted.", ""]
+    # device session cost
+    seal = "seal_64"
+    if "connect_xwing_psk" in ops[m4] and seal in ops[m4]:
+        c4, s4 = ops[m4]["connect_xwing_psk"]["instructions"], ops[m4][seal]["instructions"]
+        hc, hs = host.get("connect_xwing_psk"), host.get(seal)
+        pc, ps = _py_device(py, "connect_xwing_psk"), _py_device(py, seal)
+        L += ["### Device session cost: connect (X-Wing + PSK) + N messages of 64 B", "",
+              "| N | M4 instructions | rough M4 ms @ 64 MHz | @ 168 MHz | per message incl. connect share @ 64 MHz | "
+              "C host-native | Python (this host) |", "|---:|---:|---:|---:|---:|---:|---:|"]
+        for n in (1, 10, 100, 1000):
+            tot = c4 + n * s4
+            L.append(f"| {n:,} | {tot:,} | {_ms(tot, 64)} | {_ms(tot, 168)} | {_ms(tot // n, 64)} | "
+                     + (f"{(hc['median_ns'] + n * hs['median_ns']) / 1e3:,.0f} us" if hc and hs else "-") + " | "
+                     + (f"{pc + n * ps:,.0f} us" if pc and ps else "-") + " |")
+        L += ["", f"The connect costs as much as ~{c4 // s4:,} messages of 64 B: keep sessions long-lived "
+              "(reconnect only after reboot or key rotation).", ""]
+    # C on M4 vs Python on a Linux device
+    if py:
+        L += ["### C on a Cortex-M4 vs Python on a Linux device", "",
+              "Same operations, device side. M4: emulated instruction count (-O2) and the rough time at 168 MHz; "
+              "C host-native and Python on this benchmark host (an x86-64 server core: a Linux single-board "
+              "computer such as a Raspberry Pi is several times slower). Python uses OpenSSL (AES-NI, assembly "
+              "X25519); the C library uses portable constant-time C (bitsliced AES, BearSSL X25519).", "",
+              "| operation | M4 instructions | rough M4 @ 168 MHz | C host-native | Python on this host |",
+              "|---|---:|---:|---:|---:|"]
+        for op in [c[0] for c in PQC_CONNECTS[:4]] + [f"seal_{n}" for n in PQC_SIZES] + [f"open_{n}" for n in PQC_SIZES]:
+            if op not in ops[m4]:
+                continue
+            i4 = ops[m4][op]["instructions"]
+            ms = i4 * 1.3 / 168e3
+            h, p = host.get(op), _py_device(py, op)
+            L.append(f"| {op} | {i4:,} | ~{ms:,.2f} ms | " + (f"{h['median_ns'] / 1e3:,.1f} us" if h else "-")
+                     + " | " + (f"{p:,.1f} us" if p else "-") + " |")
+        L.append("")
+    # validation
+    L += ["### Validation", ""]
+    for tname in ("pqchannel-c", "pqchannel-c-min", "pqchannel-c-noburn"):
+        tt = m["targets"].get(tname)
+        if not tt:
+            continue
+        ic = tt.get("independent_check", {})
+        builds = ", ".join(f"{b['arch']} {b['profile']}" for b in tt["builds"])
+        same = all(b["outputs_match_host"] for b in tt["builds"])
+        st = [b["counter_self_test"]["ok"] for b in tt["builds"] if "counter_self_test" in b]
+        L.append(f"- `{tname}` ({builds}): emulated outputs {'identical to' if same else 'DIFFER from'} host-native; "
+                 f"hellos equal the device KATs: {'yes' if all(ic.get('hello_equals_kat', {}).values()) else 'NO'}; "
+                 f"Python SessionServer accepts every hello, opens every sealed message, and the device opened "
+                 f"what Python sealed: {'yes' if ic.get('ok') else 'NO'}"
+                 + (f"; counter self-test {'pass' if all(st) else 'FAIL'}" if st else "") + ".")
+    L.append("")
+    return L
+
+
 def render(py: dict | None, mcu: dict | None) -> str:
     L = ["# Benchmark results", "",
          "Generated by `python bench/run_all.py` (see `bench/README.md` for method and limitations). "
@@ -224,6 +377,7 @@ def render(py: dict | None, mcu: dict | None) -> str:
     if py:
         L += python_section(py)
     if mcu:
+        L += pqchannel_section(mcu, py)
         L += mcu_section(mcu)
     return "\n".join(L) + "\n"
 

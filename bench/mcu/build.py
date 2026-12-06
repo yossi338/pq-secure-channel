@@ -42,6 +42,10 @@ class Target:
     include_dirs: list[Path] = field(default_factory=list)
     defines: dict[str, str | None] = field(default_factory=dict)
     library_label: str = "library"
+    source_groups: dict[Path, str] = field(default_factory=dict)   # per-source size group (default library_label)
+    cflags: list[str] = field(default_factory=list)                 # extra flags, MCU and host builds
+    mcu_cflags: list[str] = field(default_factory=list)             # extra flags, MCU builds only
+    prepare: object = None                                          # callable() run before building (e.g. generate headers)
 
 
 def zig_cc() -> list[str]:
@@ -82,10 +86,12 @@ def build_mcu(t: Target, arch: str, profile: str) -> Image:
     if out.exists():
         shutil.rmtree(out)
     (out / "obj").mkdir(parents=True)
-    flags = ARCHES[arch]["zig"] + PROFILES[profile] + COMMON + _defs(t) \
+    if t.prepare:
+        t.prepare()
+    flags = ARCHES[arch]["zig"] + PROFILES[profile] + COMMON + t.cflags + t.mcu_cflags + _defs(t) \
         + [f"-I{RT / 'include'}", f"-I{RT}"] + [f"-I{d}" for d in t.include_dirs]
     groups: dict[Path, str] = {}
-    units = [(s, t.library_label) for s in t.sources] + [(t.shim, "shim")]
+    units = [(s, t.source_groups.get(s, t.library_label)) for s in t.sources] + [(t.shim, "shim")]
     for src, group in units:
         obj = out / "obj" / _obj_name(src)
         _run(zig_cc() + flags + ["-c", str(src), "-o", str(obj)])
@@ -108,7 +114,9 @@ def build_host(t: Target, profile: str = "O2", extra: list[str] | None = None) -
     out = BUILD / t.name / f"host-{profile}"
     out.mkdir(parents=True, exist_ok=True)
     exe = out / "host_runner"
-    cmd = [host_cc()] + PROFILES[profile] + ["-std=c99", "-march=native"] + (extra or []) + _defs(t) \
+    if t.prepare:
+        t.prepare()
+    cmd = [host_cc()] + PROFILES[profile] + ["-std=c99", "-march=native"] + t.cflags + (extra or []) + _defs(t) \
         + [f"-I{RT}"] + [f"-I{d}" for d in t.include_dirs] \
         + [str(s) for s in t.sources] + [str(t.shim), str(RT / "host_main.c"), "-o", str(exe)]
     _run(cmd)

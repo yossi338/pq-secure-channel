@@ -255,11 +255,12 @@ def run_shim(elf_path: str | Path, arch: str, exact_hook: bool = False) -> tuple
     return results, outs
 
 
-def self_test(elf_path: str | Path, arch: str) -> dict:
+def self_test(elf_path: str | Path, arch: str, max_instructions: int = 2_000_000) -> dict:
     """Cross-check the fast block counter against Unicorn's per-instruction hook on every op of a
     shim. RV32: counts must be equal. Thumb: the code hook skips IT-conditional instructions whose
     condition fails, so 0 <= block_count - code_hook_count <= IT-conditional instructions must hold.
-    Stack and return values must be identical."""
+    Stack and return values must be identical. Ops longer than ``max_instructions`` are run but
+    not compared (the per-instruction hook costs ~1 s per million instructions)."""
     fast_ops, fast_outs = run_shim(elf_path, arch)
     m = Machine(elf_path, arch)
     ops_addr, _ = m.symbol("bench_ops")
@@ -267,11 +268,58 @@ def self_test(elf_path: str | Path, arch: str) -> dict:
     checks = []
     for i in range(n_ops):
         _, fn, _ = struct.unpack("<III", m.read(ops_addr + 12 * i, 12))
-        exact = m.call(fn, exact_hook=True)
         f = fast_ops[i]
+        if f.instructions > max_instructions:
+            m.call(fn)                       # keep state in step, no comparison
+            checks.append({"op": f.name, "skipped": f"> {max_instructions:,} instructions"})
+            continue
+        exact = m.call(fn, exact_hook=True)
         checks.append({"op": f.name, "block_count": f.instructions, "code_hook_count": exact.instructions,
                        "it_conditional": f.it_conditional,
                        "ok": 0 <= f.instructions - exact.instructions <= f.it_conditional
                        and (arch != "rv32imc" or f.instructions == exact.instructions)
                        and f.stack_bytes == exact.stack_bytes and f.ret == exact.ret})
-    return {"ok": all(c["ok"] for c in checks), "ops": checks}
+    return {"ok": all(c.get("ok", True) for c in checks), "ops": checks,
+            "compared": sum("ok" in c for c in checks)}
+
+
+def profile_shim(elf_path: str | Path, arch: str, top: int = 8) -> dict[str, list[dict]]:
+    """Instructions per function for every op of a shim (attribution by the function containing
+    each executed basic block; inlined code counts for its caller). Same counts as run_shim."""
+    import bisect
+    m = Machine(elf_path, arch)
+    funcs = []
+    with open(m.elf_path, "rb") as f:
+        for s in ELFFile(f).get_section_by_name(".symtab").iter_symbols():
+            if s["st_info"]["type"] == "STT_FUNC" and s["st_size"]:
+                funcs.append((s["st_value"] & ~1, s.name))
+    funcs.sort()
+    addrs = [a for a, _ in funcs]
+    per_fn: dict[str, int] = {}
+    cache: dict[tuple[int, int], tuple[int, str]] = {}
+
+    def on_block(uc, address, size, _):
+        c = cache.get((address, size))
+        if c is None:
+            i = bisect.bisect_right(addrs, address) - 1
+            c = (m._count(bytes(uc.mem_read(address, size)))[0], funcs[i][1] if i >= 0 else "?")
+            cache[(address, size)] = c
+        per_fn[c[1]] = per_fn.get(c[1], 0) + c[0]
+
+    hook = m.uc.hook_add(UC_HOOK_BLOCK, on_block)
+    ops_addr, _ = m.symbol("bench_ops")
+    n_ops = m.u32(m.symbol("bench_n_ops")[0])
+    out = {}
+    try:
+        for i in range(n_ops):
+            name_p, fn, flags = struct.unpack("<III", m.read(ops_addr + 12 * i, 12))
+            per_fn.clear()
+            m.call(fn)
+            if flags & 1:
+                continue
+            total = sum(per_fn.values())
+            out[m.cstring(name_p)] = [{"function": k, "instructions": v, "share": round(v / total, 3)}
+                                      for k, v in sorted(per_fn.items(), key=lambda kv: -kv[1])[:top]]
+    finally:
+        m.uc.hook_del(hook)
+    return out

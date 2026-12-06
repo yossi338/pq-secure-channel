@@ -5,8 +5,8 @@ Linux device, and C code on emulated microcontrollers (Cortex-M4 and RV32IMC) pl
 
 ```sh
 pip install -r bench/requirements.txt
-python bench/run_all.py            # full run, about 1-2 minutes -> bench/results/*.json, bench/RESULTS.md
-python bench/run_all.py --quick    # CI smoke run (~15 s) -> bench/results/quick/ (not committed)
+python bench/run_all.py            # full run, about 3 minutes -> bench/results/*.json, bench/RESULTS.md
+python bench/run_all.py --quick    # CI smoke run (~30 s) -> bench/results/quick/ (not committed)
 ```
 
 `run_all.py` exits non-zero if any correctness check fails (see [Validation](#validation)). Parts can
@@ -26,7 +26,7 @@ commit and verified after checkout (currently mlkem-native v2.1.0,
 | `mcu/harness.py` | Unicorn runner: loads a freestanding ELF, calls functions, counts instructions, measures peak stack |
 | `mcu/build.py` | zig cc builds (Cortex-M4, RV32IMC) and host-native builds; code / RAM size from ELF + linker map |
 | `mcu/targets.py` | benchmark targets (sources, defines, independent checks); add the C SDK here |
-| `mcu/shims/*.c` | one shim per target: the measured operations, with fixed inputs, and the outputs to compare |
+| `mcu/shims/*.c` | one shim per target: the measured operations, with fixed inputs, and the outputs to compare (`pqchannel_c.c`: the device SDK) |
 | `mcu/rt/` | freestanding runtime (`memcpy` & co, `<string.h>`), linker script, shim contract, host runner |
 | `mcu/run_mcu.py` | builds + emulates + validates + host-times all targets -> `results/mcu.json` |
 | `report.py`, `run_all.py` | Markdown rendering, one-command driver |
@@ -67,7 +67,7 @@ commit and verified after checkout (currently mlkem-native v2.1.0,
   `-std=c99 -ffunction-sections -fdata-sections -fomit-frame-pointer`, profiles `-O2` (speed) and
   `-Os` (size; zig maps `-O3` to the same pipeline as `-O2`). Linked with zig's `ld.lld`,
   `--gc-sections`, no libc and no compiler-rt (the link fails if code needs them): a 50-line
-  `rt/runtime.c` provides `memcpy`/`memset`/`memmove`/`memcmp`/`strlen` (simple byte loops).
+  `rt/runtime.c` provides `memcpy`/`memset`/`memmove`/`memcmp`/`strlen` and the ARM EABI `__aeabi_mem*` helpers (simple byte loops).
 * **Memory map** (`rt/link_mcu.ld`): flash 1 MiB at `0x08000000`, RAM 512 KiB at `0x20000000`. No
   vector table or startup code: the runner copies loadable segments to their run addresses (`.data`
   straight to RAM), zeroes `.bss`, sets SP to the top of RAM, sets LR/ra to a trap page and starts
@@ -103,13 +103,15 @@ Every run checks, and `run_all.py` fails on any mismatch:
    public key from the same 64-byte seed and decapsulates the emulated ciphertext to the same shared
    secret.
 3. **Instruction counter**: the fast block counter is re-run against Unicorn's per-instruction hook
+   for every op of up to 2 M instructions (the slow hook costs ~1 s per million)
    (RV32: identical counts required; Thumb: the per-instruction hook does not fire for IT-block
    instructions whose condition fails, so `0 <= block - per_instruction <= IT-conditional` is
    required). Stack and return values must match.
-4. **Known-cost self-test** (`shims/harness_selftest.c`): 1000 NOPs in inline assembly must count
+4. **pqchannel-c**: device KATs and the Python `SessionServer`, see below.
+5. **Known-cost self-test** (`shims/harness_selftest.c`): 1000 NOPs in inline assembly must count
    1000-1004 instructions (NOPs + return), a function writing a 4096-byte stack buffer must show
    4096-4160 bytes of stack, and a 64-bit arithmetic mix must equal the host result.
-5. All op return codes are 0.
+6. All op return codes are 0.
 
 The ML-KEM-768 numbers are further compared with published Cortex-M4 measurements from pqm4 in
 RESULTS.md (orientation only: different implementation and compiler, real cycles).
@@ -129,17 +131,53 @@ RESULTS.md (orientation only: different implementation and compiler, real cycles
 * No energy, no power, no timing side-channel assessment (constant-time behaviour is not tested).
 * Stack painting misses a deepest word that happens to be written with the paint pattern
   (0x5AA5C33C) - practically never, and only ever under-reports by 4 bytes per such word.
+* The "Python on a Linux device" figures are measured on this x86-64 host, not on device-class
+  hardware; an ARM single-board computer is several times slower.
+* The C library's AES-GCM and X25519 are portable constant-time C (BearSSL); hardware AES / an
+  assembly X25519 through `pqchannel_port.h` would change the M4 numbers substantially. Neither is
+  measured here.
 * Host results (Python and host-native C) are specific to this machine, its CPU frequency scaling
   and noisy neighbours (the published results come from a 2-vCPU cloud VM: medians are fairly stable
   run to run, p95 is not). Compare numbers from the same run.
 * The Python OHTTP full-gateway number is in-process ASGI, not network; the edge tunnel runs both
   ends on one core.
 
-## Adding the C device SDK (`pqchannel-c`)
+## C device SDK (`pqchannel-c`)
 
-`targets.py` already contains a `pqchannel-c` target that activates once `c/include/pqchannel.h`
-and `bench/mcu/shims/pqchannel_c.c` exist. The shim lists one op per measured API call (hello
-creation for X-Wing / ML-KEM-768 with and without PSK, seal / open per payload size), with a fixed
-RNG and clock so outputs are deterministic and comparable with the host build. Ops that change state
-a repeat would invalidate (e.g. open with a replay window) set `BENCH_NOREPEAT` or re-arm their state
-inside the op; ops that only prepare state set `BENCH_SETUP` and are not reported.
+Targets (`mcu/targets.py`), all built from the source list in `c/Makefile` (`OUR_SRC`, `TP_SRC`)
+with the firmware flags of `c/README.md` (`-ffreestanding -DPQC_CONFIG_DEVICE_ONLY
+-DBR_LE_UNALIGNED=0 -DBR_BE_UNALIGNED=0`) plus the common flags above:
+
+| target | configuration | used for |
+|---|---|---|
+| `pqchannel-c` | all four KEMs, defaults (serial Keccak, stack scrubbing on) | instructions, stack, host timing, per-function profile, size |
+| `pqchannel-c-min` | `PQC_CONFIG_NO_MLKEM1024 PQC_CONFIG_NO_X25519_ONLY` (X-Wing + ML-KEM-768) | size |
+| `pqchannel-c-noburn` | `PQC_CONFIG_BURN_STACK=0` | stack the code needs without the scrubbing |
+
+The shim (`mcu/shims/pqchannel_c.c`) uses only `pqchannel.h`. Its inputs are generated into
+`bench/.build/pqchannel-c-gen/pqc_bench_vectors.h` from `c/tests/kat/device_hello_v1.json`
+(server keys, device ids, PSKs, timestamps, the recorded RNG streams replayed by the RNG callback);
+ML-KEM-768 without PSK reuses the PSK vector's key and RNG. Down messages for `open_*` are sealed
+by the Python `SessionServer` for the X-Wing + PSK KAT hello. Ops: `connect_*` (X-Wing and
+ML-KEM-768 with/without PSK, ML-KEM-1024 + PSK, DHKEM-X25519), then `seal_{16,64,256,1024}` and
+`open_{16,64,256,1024}` on the X-Wing + PSK session. Each `open_*` first restores a snapshot of the
+session (empty replay window) so it can be repeated; `session_restore` measures that copy alone.
+
+Extra checks for these targets: every hello with a KAT equals it byte for byte; the Python
+`SessionServer` accepts every hello (also ML-KEM-768 without PSK, which has no KAT), opens every
+sealed message to the expected payload; the device's opened plaintexts equal what Python sealed.
+
+Derived figures in RESULTS.md: linked library size = the pqchannel-c, mlkem-native, BearSSL and
+runtime groups of the linker map (`--gc-sections`, the shim and its buffers excluded); "device
+session cost" = `connect_xwing_psk` + N x `seal_64` (instructions add up exactly; the time columns
+use the rough factor); the C-on-M4 vs Python comparison puts the emulated M4 count next to C and
+Python measured on this host. The per-function profile attributes each executed basic block to the
+function that contains it (inlined code counts for its caller).
+
+## Adding a target
+
+Write a shim (`rt/bench_shim.h`): one no-argument op per measured call on fixed inputs, outputs to
+compare; add a factory to `TARGETS` in `mcu/targets.py` (sources, include dirs, defines, optional
+`prepare` hook to generate inputs and an independent check). Ops that change state a repeat would
+invalidate set `BENCH_NOREPEAT` or restore their state inside the op; ops that only prepare state
+set `BENCH_SETUP` and are not reported.

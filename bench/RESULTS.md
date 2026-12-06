@@ -12,61 +12,156 @@ Times are median (p95) in microseconds per operation, single thread. See README.
 
 | KEM | device auth | hello bytes | device: create hello | server: accept hello | accepts/s |
 |---|---|---:|---:|---:|---:|
-| X-Wing | none | 1,167 | 125.2 (197.9) | 267.4 (308.4) | 3,739 |
-| X-Wing | psk | 1,167 | 119.9 (152.3) | 189.7 (224.0) | 5,271 |
-| X-Wing | signature (Ed25519+ML-DSA-65) | 4,545 | 935.3 (2,307.0) | 449.6 (492.0) | 2,224 |
-| ML-KEM-768 | none | 1,135 | 58.1 (82.5) | 126.7 (156.2) | 7,890 |
-| ML-KEM-768 | psk | 1,135 | 58.9 (83.3) | 127.9 (153.8) | 7,817 |
-| ML-KEM-1024 | none | 1,615 | 72.0 (116.1) | 185.3 (268.7) | 5,398 |
-| ML-KEM-1024 | psk | 1,615 | 75.1 (131.2) | 197.6 (265.1) | 5,060 |
+| X-Wing | none | 1,167 | 119.8 (195.6) | 187.8 (230.9) | 5,326 |
+| X-Wing | psk | 1,167 | 119.8 (186.2) | 188.7 (223.0) | 5,300 |
+| X-Wing | signature (Ed25519+ML-DSA-65) | 4,545 | 951.6 (2,101.3) | 523.5 (751.8) | 1,910 |
+| ML-KEM-768 | none | 1,135 | 57.4 (85.9) | 123.3 (152.5) | 8,111 |
+| ML-KEM-768 | psk | 1,135 | 58.3 (86.5) | 126.8 (158.7) | 7,885 |
+| ML-KEM-1024 | none | 1,615 | 72.0 (105.7) | 162.1 (194.9) | 6,168 |
+| ML-KEM-1024 | psk | 1,615 | 71.7 (118.3) | 162.7 (195.4) | 6,147 |
 
 ### Session messages (AES-256-GCM, 34 bytes overhead)
 
 | payload | message | device seal | server open (lookup + replay window) | server seal | device open | seal MB/s |
 |---:|---:|---:|---:|---:|---:|---:|
-| 16 B | 50 B | 0.88 (1.52) | 1.82 (2.05) | 0.93 (1.47) | 1.46 (1.66) | 18 |
-| 64 B | 98 B | 0.87 (0.94) | 1.84 (2.09) | 0.92 (1.50) | 1.43 (1.62) | 73 |
-| 256 B | 290 B | 0.89 (0.97) | 2.37 (2.99) | 0.94 (1.61) | 1.52 (1.82) | 287 |
-| 1,024 B | 1,058 B | 1.08 (1.41) | 2.05 (2.39) | 1.10 (1.75) | 1.70 (1.98) | 952 |
-| 16,384 B | 16,418 B | 2.36 (4.31) | 4.81 (5.35) | 2.34 (4.23) | 4.35 (4.78) | 6,951 |
+| 16 B | 50 B | 0.88 (1.30) | 1.71 (1.95) | 0.88 (0.99) | 1.40 (1.54) | 18 |
+| 64 B | 98 B | 0.87 (0.93) | 1.76 (2.02) | 0.89 (0.96) | 1.41 (1.61) | 74 |
+| 256 B | 290 B | 0.90 (1.52) | 1.83 (2.28) | 0.89 (1.44) | 1.44 (1.98) | 285 |
+| 1,024 B | 1,058 B | 1.07 (1.58) | 2.04 (3.20) | 1.08 (1.67) | 1.62 (1.97) | 958 |
+| 16,384 B | 16,418 B | 2.33 (3.77) | 4.71 (5.14) | 2.41 (4.14) | 4.30 (4.74) | 7,035 |
 
 ### KEM primitives and HPKE envelope (1 KiB)
 
 | scheme | public key | ciphertext | keygen | encaps | decaps | envelope seal | envelope open |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| DHKEM-X25519 | 37 | 37 | 40.3 (58.4) | 63.4 (97.2) | 82.2 (127.2) | 82.9 (134.5) | 82.0 (126.5) |
-| ML-KEM-768 | 1,189 | 1,093 | 105.3 (140.5) | 33.7 (49.1) | 98.1 (129.2) | 49.6 (73.6) | 116.9 (174.5) |
-| ML-KEM-1024 | 1,573 | 1,573 | 160.1 (281.0) | 62.2 (106.9) | 133.3 (154.7) | 63.3 (88.0) | 156.8 (301.5) |
-| X-Wing | 1,221 | 1,125 | 224.9 (426.1) | 92.3 (164.1) | 174.7 (308.1) | 113.9 (203.8) | 180.7 (223.8) |
-| MLKEM1024-P384 | 1,670 | 1,670 | 521.1 (898.4) | 443.3 (624.8) | 645.6 (1,066.6) | 472.2 (814.7) | 690.1 (1,158.1) |
+| DHKEM-X25519 | 37 | 37 | 40.4 (61.5) | 62.6 (84.8) | 63.4 (94.4) | 79.3 (117.4) | 80.1 (108.0) |
+| ML-KEM-768 | 1,189 | 1,093 | 105.3 (132.3) | 33.7 (42.5) | 97.9 (120.1) | 49.6 (75.6) | 116.0 (145.1) |
+| ML-KEM-1024 | 1,573 | 1,573 | 145.5 (173.6) | 47.0 (64.2) | 133.1 (156.5) | 63.2 (90.5) | 151.9 (184.0) |
+| X-Wing | 1,221 | 1,125 | 135.7 (167.3) | 92.1 (133.7) | 161.3 (243.9) | 139.7 (268.3) | 182.3 (327.3) |
+| MLKEM1024-P384 | 1,670 | 1,670 | 511.6 (556.9) | 438.8 (475.4) | 639.0 (674.6) | 462.7 (497.2) | 665.5 (701.3) |
 
 ### Signatures (1 KiB message)
 
 | scheme | public key | signature | keygen | sign | verify |
 |---|---:|---:|---:|---:|---:|
-| Ed25519 | 37 | 69 | 39.7 (57.3) | 56.8 (85.6) | 89.3 (106.5) |
-| ML-DSA-65 | 1,957 | 3,314 | 162.8 (187.4) | 725.9 (1,947.3) | 145.4 (244.0) |
-| ML-DSA-87 | 2,597 | 4,632 | 224.0 (254.0) | 890.7 (2,151.5) | 226.3 (255.8) |
-| Ed25519+ML-DSA-65 | 1,989 | 3,378 | 197.4 (229.1) | 788.3 (2,009.2) | 241.0 (294.3) |
-| Ed25519+ML-DSA-87 | 2,629 | 4,696 | 262.6 (461.6) | 959.5 (2,352.5) | 321.9 (410.7) |
+| Ed25519 | 37 | 69 | 39.7 (57.0) | 56.5 (73.5) | 90.0 (109.6) |
+| ML-DSA-65 | 1,957 | 3,314 | 163.5 (190.2) | 708.3 (1,829.4) | 145.3 (166.8) |
+| ML-DSA-87 | 2,597 | 4,632 | 225.7 (251.3) | 892.4 (2,150.4) | 226.6 (389.1) |
+| Ed25519+ML-DSA-65 | 1,989 | 3,378 | 194.2 (221.5) | 776.8 (2,079.1) | 239.7 (264.9) |
+| Ed25519+ML-DSA-87 | 2,629 | 4,696 | 257.6 (285.7) | 949.0 (2,035.3) | 316.2 (342.6) |
 
 ### OHTTP (PQC-2)
 
 | case | median (p95) us | per second |
 |---|---:|---:|
-| encapsulation round trip, MLKEM768-X25519 (X-Wing) (client seal + gateway open + response seal/open, 256 B body; request 1479 B) | 363.3 (617.1) | 2,753 |
-| encapsulation round trip, ML-KEM-768 (client seal + gateway open + response seal/open, 256 B body; request 1447 B) | 212.0 (289.3) | 4,717 |
-| full gateway request, in-process ASGI (OHTTPClient → gateway → upstream app) | 1,940 (2,974) | 516 |
-| baseline: plain request to the same upstream app, same test client | 389 (479) | 2,570 |
+| encapsulation round trip, MLKEM768-X25519 (X-Wing) (client seal + gateway open + response seal/open, 256 B body; request 1479 B) | 326.2 (375.5) | 3,066 |
+| encapsulation round trip, ML-KEM-768 (client seal + gateway open + response seal/open, 256 B body; request 1447 B) | 207.5 (244.9) | 4,819 |
+| full gateway request, in-process ASGI (OHTTPClient → gateway → upstream app) | 1,550 (1,650) | 645 |
+| baseline: plain request to the same upstream app, same test client | 190 (234) | 5,268 |
 
 ### Edge tunnel over localhost
 
 | measure | tunnel (wrap → unwrap) | direct TCP baseline |
 |---|---:|---:|
-| throughput, 64 MiB one way | 373.1 MB/s | 1693.8 MB/s |
-| connect + first byte round trip | 1.151 ms | 0.12 ms |
+| throughput, 64 MiB one way | 337.6 MB/s | 1526.9 MB/s |
+| connect + first byte round trip | 1.239 ms | 0.117 ms |
 
 _single process, single asyncio loop; tunnel = wrap + unwrap on the same core, records of up to 16 KiB (edge MAX_CHUNK), X-Wing session, no device auth._
+
+## pqchannel-c device SDK (`c/`), emulated Cortex-M4 / RV32IMC and host-native
+
+pqchannel-c device SDK (session v1), all four KEMs, PQC_CONFIG_DEVICE_ONLY, default config (serial Keccak, stack scrubbing on). Inputs are the device KATs (`c/tests/kat/device_hello_v1.json`: server keys, PSKs, timestamps, recorded RNG streams); flags as in `c/README.md` (`-ffreestanding`, `-DPQC_CONFIG_DEVICE_ONLY`, `-DBR_*_UNALIGNED=0`) plus this harness's common flags. Messages: 64-message replay window, aad = 17-byte MQTT-like topic; `open_*` include restoring a 104-byte session snapshot (`session_restore`, a few hundred instructions) so they are repeatable.
+
+### Executed instructions per call
+
+| op | cortex-m4 O2 | cortex-m4 Os | rv32imc O2 | rv32imc Os | rough M4 ms @ 64 / 168 MHz | peak stack M4 / RV32 (B) | host-native |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| connect_xwing_none | 4,456,529 | 5,703,172 | 7,678,743 | 8,543,601 | ~90.5 / ~34.5 | 16,980 / 16,800 | 259.3 us |
+| connect_mlkem768_none | 1,078,195 | 1,208,695 | 1,542,081 | 1,570,361 | ~21.9 / ~8.3 | 16,980 / 16,800 | 45.4 us |
+| connect_mlkem768_psk | 1,078,443 | 1,208,981 | 1,542,534 | 1,570,810 | ~21.9 / ~8.3 | 16,980 / 16,800 | 45.5 us |
+| connect_mlkem1024_psk | 1,567,809 | 1,738,159 | 2,209,974 | 2,251,214 | ~31.8 / ~12.1 | 23,768 / 23,776 | 61.4 us |
+| connect_x25519_none | 3,558,295 | 4,708,079 | 6,451,350 | 7,286,706 | ~72.3 / ~27.5 | 2,464 / 2,504 | 225.9 us |
+| connect_xwing_psk | 4,456,675 | 5,703,354 | 7,679,119 | 8,543,975 | ~90.5 / ~34.5 | 16,980 / 16,800 | 259.8 us |
+| seal_16 | 35,908 | 40,772 | 50,131 | 47,846 | ~0.7 / ~0.3 | 2,248 / 2,280 | 2.7 us |
+| seal_64 | 45,684 | 51,340 | 63,460 | 60,256 | ~0.9 / ~0.4 | 2,248 / 2,280 | 3.5 us |
+| seal_256 | 96,234 | 106,258 | 132,580 | 123,808 | ~2.0 / ~0.7 | 2,248 / 2,280 | 7.4 us |
+| seal_1024 | 298,434 | 325,930 | 408,034 | 376,990 | ~6.1 / ~2.3 | 2,248 / 2,280 | 22.8 us |
+| open_16 | 36,388 | 41,490 | 50,974 | 48,772 | ~0.7 / ~0.3 | 2,288 / 2,328 | 2.7 us |
+| open_64 | 46,188 | 52,106 | 64,303 | 61,182 | ~0.9 / ~0.4 | 2,288 / 2,328 | 3.5 us |
+| open_256 | 96,834 | 107,216 | 133,423 | 124,734 | ~2.0 / ~0.7 | 2,288 / 2,328 | 7.4 us |
+| open_1024 | 299,418 | 327,656 | 409,902 | 378,941 | ~6.1 / ~2.3 | 2,288 / 2,328 | 22.9 us |
+
+Rough ms use the M4 -O2 count x 1.3 cycles/instruction (assumption, see README). Host-native: host cc -O2 -march=native, median.
+
+Peak stack with and without the library's stack scrubbing (`PQC_CONFIG_BURN_STACK`, default on; cortex-m4 O2):
+
+| op | scrubbing on (default) | scrubbing off |
+|---|---:|---:|
+| connect_xwing_psk | 16,980 | 16,980 |
+| connect_mlkem768_psk | 16,980 | 16,980 |
+| connect_mlkem1024_psk | 23,768 | 23,768 |
+| connect_x25519_none | 2,464 | 1,972 |
+| seal_64 | 2,248 | 1,292 |
+| open_64 | 2,288 | 1,332 |
+
+Where the instructions go (cortex-m4 O2, share of the call):
+
+- `connect_xwing_psk`: f255_mul 36%, f255_square 29%, pqc_mlk_keccakf1600_permute 13%, api_mul 10%, pqc_mlk768_enc_derand 4%, br_sha2small_round 2%
+- `connect_mlkem768_psk`: pqc_mlk_keccakf1600_permute 51%, pqc_mlk768_enc_derand 15%, br_sha2small_round 8%, br_ghash_ctmul32 8%, memset 4%, pqc_mlk_poly_rej_uniform 4%
+- `seal_1024`: br_aes_ct_bitslice_Sbox 33%, br_ghash_ctmul32 26%, shift_rows 20%, br_aes_ct_bitslice_encrypt 12%, br_aes_ct_ortho 3%, br_aes_ct_ctr_run 2%
+
+### Linked device library size (`--gc-sections`, bytes)
+
+Library = pqchannel-c + mlkem-native + BearSSL subset + the `memcpy`/`memset` runtime; excludes the benchmark shim and its buffers. `.data` / `.bss` of the library: see last column.
+
+| build | arch | profile | pqchannel-c | mlkem-native | BearSSL | runtime | library .text | library .rodata | library .data + .bss |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| X-Wing + ML-KEM-768 | cortex-m4 | O2 | 5,690 | 18,188 | 13,154 | 350 | **37,382** | 1,032 | 0 |
+| X-Wing + ML-KEM-768 | cortex-m4 | Os | 3,750 | 6,658 | 7,516 | 50 | **17,974** | 1,032 | 0 |
+| X-Wing + ML-KEM-768 | rv32imc | O2 | 5,622 | 11,956 | 19,740 | 50 | **37,368** | 1,032 | 0 |
+| X-Wing + ML-KEM-768 | rv32imc | Os | 4,884 | 8,992 | 14,004 | 50 | **27,930** | 1,032 | 0 |
+| all four KEMs | cortex-m4 | O2 | 6,088 | 28,552 | 13,154 | 350 | **48,144** | 1,069 | 0 |
+| all four KEMs | cortex-m4 | Os | 4,104 | 8,364 | 7,516 | 50 | **20,034** | 1,069 | 0 |
+| all four KEMs | rv32imc | O2 | 6,070 | 16,220 | 19,740 | 50 | **42,080** | 1,069 | 0 |
+| all four KEMs | rv32imc | Os | 5,266 | 11,564 | 14,004 | 50 | **30,884** | 1,069 | 0 |
+
+Static RAM the application provides: `pqc_session` 104 B per session, the hello buffer (1,167 B for X-Wing with a 10-byte device id, 1,135 B for ML-KEM-768) and one message buffer (payload + 34 B); plus the stack above. Merged string constants (~0.4-0.5 KB `.rodata` attributed to no single object, mostly the shim's op names) are not counted.
+
+### Device session cost: connect (X-Wing + PSK) + N messages of 64 B
+
+| N | M4 instructions | rough M4 ms @ 64 MHz | @ 168 MHz | per message incl. connect share @ 64 MHz | C host-native | Python (this host) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 4,502,359 | ~91.5 | ~34.8 | ~91.5 | 263 us | 121 us |
+| 10 | 4,913,515 | ~99.8 | ~38.0 | ~10.0 | 295 us | 128 us |
+| 100 | 9,025,075 | ~183.3 | ~69.8 | ~1.8 | 608 us | 206 us |
+| 1,000 | 50,140,675 | ~1018.5 | ~388.0 | ~1.0 | 3,745 us | 986 us |
+
+The connect costs as much as ~97 messages of 64 B: keep sessions long-lived (reconnect only after reboot or key rotation).
+
+### C on a Cortex-M4 vs Python on a Linux device
+
+Same operations, device side. M4: emulated instruction count (-O2) and the rough time at 168 MHz; C host-native and Python on this benchmark host (an x86-64 server core: a Linux single-board computer such as a Raspberry Pi is several times slower). Python uses OpenSSL (AES-NI, assembly X25519); the C library uses portable constant-time C (bitsliced AES, BearSSL X25519).
+
+| operation | M4 instructions | rough M4 @ 168 MHz | C host-native | Python on this host |
+|---|---:|---:|---:|---:|
+| connect_xwing_none | 4,456,529 | ~34.49 ms | 259.3 us | 119.8 us |
+| connect_xwing_psk | 4,456,675 | ~34.49 ms | 259.8 us | 119.8 us |
+| connect_mlkem768_none | 1,078,195 | ~8.34 ms | 45.4 us | 57.4 us |
+| connect_mlkem768_psk | 1,078,443 | ~8.35 ms | 45.5 us | 58.3 us |
+| seal_16 | 35,908 | ~0.28 ms | 2.7 us | 0.9 us |
+| seal_64 | 45,684 | ~0.35 ms | 3.5 us | 0.9 us |
+| seal_256 | 96,234 | ~0.74 ms | 7.4 us | 0.9 us |
+| seal_1024 | 298,434 | ~2.31 ms | 22.8 us | 1.1 us |
+| open_16 | 36,388 | ~0.28 ms | 2.7 us | 1.4 us |
+| open_64 | 46,188 | ~0.36 ms | 3.5 us | 1.4 us |
+| open_256 | 96,834 | ~0.75 ms | 7.4 us | 1.4 us |
+| open_1024 | 299,418 | ~2.32 ms | 22.9 us | 1.6 us |
+
+### Validation
+
+- `pqchannel-c` (cortex-m4 O2, cortex-m4 Os, rv32imc O2, rv32imc Os): emulated outputs identical to host-native; hellos equal the device KATs: yes; Python SessionServer accepts every hello, opens every sealed message, and the device opened what Python sealed: yes; counter self-test pass.
+- `pqchannel-c-min` (cortex-m4 O2, cortex-m4 Os, rv32imc O2, rv32imc Os): emulated outputs identical to host-native; hellos equal the device KATs: yes; Python SessionServer accepts every hello, opens every sealed message, and the device opened what Python sealed: yes; counter self-test pass.
+- `pqchannel-c-noburn` (cortex-m4 O2, cortex-m4 Os, rv32imc O2, rv32imc Os): emulated outputs identical to host-native; hellos equal the device KATs: yes; Python SessionServer accepts every hello, opens every sealed message, and the device opened what Python sealed: yes; counter self-test pass.
 
 ## C on emulated microcontrollers (Unicorn) and host-native
 
@@ -106,9 +201,9 @@ Host-native (host cc -O2 -march=native), median (p95):
 
 | op | median | p95 |
 |---|---:|---:|
-| nop_1000 | 0.0 us | 0.1 us |
-| stack_4096 | 1.1 us | 1.5 us |
-| mix64 | 7.7 us | 10.0 us |
+| nop_1000 | 0.0 us | 0.0 us |
+| stack_4096 | 1.0 us | 1.2 us |
+| mix64 | 7.5 us | 7.7 us |
 
 Validation:
 
@@ -149,9 +244,9 @@ Host-native (host cc -O2 -march=native), median (p95):
 
 | op | median | p95 |
 |---|---:|---:|
-| keypair | 25.3 us | 43.0 us |
-| encaps | 29.1 us | 44.5 us |
-| decaps | 37.6 us | 53.6 us |
+| keypair | 24.7 us | 26.5 us |
+| encaps | 28.2 us | 29.9 us |
+| decaps | 37.3 us | 49.3 us |
 
 Validation:
 
@@ -193,9 +288,9 @@ Host-native (host cc -O2 -march=native), median (p95):
 
 | op | median | p95 |
 |---|---:|---:|
-| keypair | 24.0 us | 31.8 us |
-| encaps | 27.6 us | 34.0 us |
-| decaps | 44.2 us | 68.0 us |
+| keypair | 23.9 us | 24.5 us |
+| encaps | 27.5 us | 32.2 us |
+| decaps | 36.1 us | 49.4 us |
 
 Validation:
 

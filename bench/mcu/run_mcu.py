@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build  # noqa: E402
 import harness  # noqa: E402
-from targets import EXPECT, QUICK_TARGETS, TARGETS  # noqa: E402
+from targets import EXPECT, PROFILE_TARGETS, QUICK_TARGETS, TARGETS  # noqa: E402
 
 M4_CPI = 1.3                        # stated assumption for the rough Cortex-M4 time estimate
 M4_CLOCKS_MHZ = (64, 168)
@@ -105,6 +105,9 @@ def run_target(name: str, arches: list[str], profiles: list[str], host_ms: float
                         metric, lo, hi = exp[o["op"]]
                         entry["expectations"].append({"op": o["op"], "metric": metric, "value": o[metric],
                                                       "expected": [lo, hi], "ok": lo <= o[metric] <= hi})
+            if prof == profiles[0] and name in PROFILE_TARGETS:
+                print(f"[mcu] {name}: {arch} per-function profile", file=sys.stderr)
+                entry["function_profile"] = harness.profile_shim(img.elf, arch)
             if self_test and prof == profiles[0]:
                 print(f"[mcu] {name}: {arch} counter self-test", file=sys.stderr)
                 entry["counter_self_test"] = harness.self_test(img.elf, arch)
