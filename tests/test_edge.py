@@ -233,7 +233,7 @@ def test_device_auth_known_unknown_and_unsigned():
                 else:
                     assert got == b""
                     await wait_for_stat(unwrap, "rejected hello")
-                    await wait_for_stat(unwrap, "error: device authentication failed")
+                    await wait_for_stat(unwrap, "error: authentication failed")
             finally:
                 await td()
     run(main())

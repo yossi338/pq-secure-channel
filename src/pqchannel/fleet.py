@@ -353,8 +353,10 @@ def _check_session(ctx):
 
     kk, sk = ctx["kem_keys"], ctx["sig_keys"]
     dev_id = b"fleet-self-test"
-    server = session.SessionServer(kk.private_key, device_keys={dev_id: sk.public_key})
-    dev, hello = session.DeviceSession.connect(kk.public_key, device_id=dev_id, signing_key=sk.private_key)
+    # the self-test exercises whatever mode the policy chose; policy warnings flag classical-only
+    server = session.SessionServer(kk.private_key, device_keys={dev_id: sk.public_key}, allow_classical=True)
+    dev, hello = session.DeviceSession.connect(kk.public_key, device_id=dev_id, signing_key=sk.private_key,
+                                               allow_classical=True)
     s = server.accept(hello)
     if not s.authenticated:
         raise PQCError("session hello was not authenticated")
