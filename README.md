@@ -121,6 +121,28 @@ redelivery), tampering, device impersonation and hello replays are rejected; mod
 accepted. Known-answer vectors for ports to other languages: `tests/kat/pqchannel_session_v1.json`. `python -m demo.iot.mqtt_demo` runs it all against a real
 broker with a spy on `#`. Spec and limits: [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md).
 
+### Microcontrollers: `pqchannel-c` (prototype)
+
+[`c/`](c/README.md) is a C99 implementation of the **device side** of the session (connect with
+X-Wing / ML-KEM-768 / ML-KEM-1024 / X25519, PSK device authentication, seal, open with replay
+window) for Cortex-M, RISC-V and ESP32-class microcontrollers. No heap, no stdio; only `memcpy` /
+`memset`. It vendors [mlkem-native](https://github.com/pq-code-package/mlkem-native) (portable C)
+and BearSSL's constant-time AES / GHASH / SHA-256 / X25519. It reproduces the session KATs byte for
+byte and is tested live against the Python `SessionServer`. `make -C c test`.
+
+Measured in an emulator ([bench/](bench/README.md); instruction counts are exact, times assume ~1.3
+cycles per instruction on a Cortex-M4 at 168 MHz):
+
+| Cortex-M4, `-O2` | instructions | ≈ time | peak stack |
+|---|---:|---:|---:|
+| connect, ML-KEM-768 | 1.08 M | ~8 ms | 17 KB |
+| connect, X-Wing (hybrid) | 4.46 M | ~35 ms | 17 KB |
+| seal / open, 64 B | ~50 k | <1 ms | 2.3 KB |
+
+Linked library: **18 KB** of flash at `-Os` (X-Wing + ML-KEM-768), no static RAM. Devices with
+roughly 32 KB of RAM or more fit; smaller ones can use the [edge box](docs/EDGE.md) instead. Not
+externally reviewed; no side-channel evaluation on real hardware yet.
+
 Envelopes are one-shot HPKE messages: they give confidentiality, integrity and sender binding via
 `aad`, but no per-session forward secrecy. Rotate the receiver's KEM key regularly, and put a counter
 or timestamp in `aad` when replay matters.
