@@ -14,7 +14,7 @@ constrained links.
 
 | | Size (X-Wing, hybrid default) |
 |---|---|
-| Hello (once per session), with or without PSK device authentication | 21 + len(device_id) + 1120 + 16 bytes ≈ 1.2 KB |
+| Hello (once per session), with or without PSK device authentication | 25 + len(device_id) + 1120 + 16 bytes ≈ 1.2 KB |
 | + device signature (optional, instead of or in addition to PSK) | ≈ 3.4 KB (Ed25519 + ML-DSA-65); ≈ 70 B in `off` mode |
 | Each message | payload + **34 bytes** |
 
@@ -40,14 +40,17 @@ ciphertext.
 ## 3. Wire format (all integers big-endian)
 
 ```
-hello   = 0x01 | 0x01 | session_id(8) | kem_scheme(1) | auth(1) | t(8) | id_len(1) | device_id | enc | tag(16) | [signature]
+hello   = 0x01 | 0x01 | nonce(8) | kem_scheme(1) | auth(1) | key_id(4) | t(8) | id_len(1) | device_id | enc | tag(16) | [signature]
           auth: 0x00 = none, 0x01 = PSK (device_id must be non-empty)
+          key_id = SHA-256(server public key, with its 5-byte header)[:4]
 message = 0x01 | type(1) | session_id(8) | counter(8) | ciphertext || tag(16)
           type: 0x02 = device -> server (up), 0x03 = server -> device (down)
 ```
 
-`t` is Unix time in seconds, or 0 when the device has no clock. `session_id` is 8 random bytes chosen
-by the device. `kem_scheme` is the scheme id from the key header (X-Wing, ML-KEM-768/1024,
+`t` is Unix time in seconds, or 0 when the device has no clock. `nonce` is 8 random bytes chosen by
+the device. `key_id` names the server key the hello was sealed to, so a server can hold the current
+and the next key during rotation. The `session_id` in message headers is **derived** from the key
+exchange (section 4), so no other party can choose or squat it. `kem_scheme` is the scheme id from the key header (X-Wing, ML-KEM-768/1024,
 MLKEM1024-P384 or X25519).
 
 ## 4. Key schedule
@@ -59,6 +62,7 @@ enc, ctx      = HPKE.SetupBaseS(server_pk, info = "pqchannel session v1\0" || pr
                   suite = (KEM of the key, HKDF-SHA256, AES-256-GCM)
 k_up          = ctx.Export("pqchannel session up",   32)
 k_down        = ctx.Export("pqchannel session down", 32)
+session_id    = ctx.Export("pqchannel session id", 8)
 tag           = AES-256-GCM(k_up, nonce = 0x00^4 || 0^8, aad = prefix || enc, plaintext = "")
 signature     = sign(device_sk, hello[: up to and including tag], context = "pqchannel session hello v1")
 ```
@@ -84,6 +88,16 @@ The application `aad` should bind the routing context, for example the MQTT topi
 ## 6. Server state
 
 `SessionServer` keeps up to `max_sessions` sessions (LRU) and drops sessions idle for `idle_timeout`.
+Each device holds at most `max_sessions_per_device` sessions (default 8; its own oldest is dropped
+first), so one device cannot evict the others. Authenticated and unauthenticated hellos are counted
+in separate buckets. Accepted session ids are remembered (bounded by `max_recent_hellos`) for
+2 x `max_hello_age`, so a hello is accepted once.
+
+Every authentication failure of a hello (bad tag, unknown device, wrong PSK, bad or missing
+signature, device authentication required) raises the same `DecryptionError("hello rejected")`, and
+an unknown device costs the server the same work as a known one (a dummy PSK or verification key),
+so error type and timing do not reveal which device ids exist. Classical-only (X25519) server keys
+are refused unless `allow_classical=True` (tests only).
 A message for an unknown session raises `UnknownSessionError`; the device should send a new hello
 (e.g. the server publishes a "rehello" request on the device's down topic).
 

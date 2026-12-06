@@ -4,7 +4,23 @@ Development before the first public release (0.1 to 0.5) was squashed into a sin
 repository was published; the entries below record what each of those versions changed. From the
 public release on, every change lands as its own commit in a pull request, with CI.
 
-## Unreleased
+## 0.6.0 - session hardening (first PyPI release)
+
+### Security fixes in the IoT session (internal review findings; wire format changed)
+- **Session id squatting:** the session id in message headers is now derived from the key exchange
+  (`Export("pqchannel session id")`) instead of chosen by the device and sent in clear, so another
+  device can no longer register a victim's id first and block its hello.
+- **Eviction flood:** `max_sessions_per_device` (default 8) caps the sessions one device can hold; a
+  device that floods drops only its own oldest sessions. Unauthenticated hellos have their own bucket.
+- **Device-id enumeration:** all hello authentication failures raise the same
+  `DecryptionError("hello rejected")`, and unknown devices cost the same work as known ones.
+- **Unbounded replay memory:** `max_recent_hellos` bounds the accepted-hello cache.
+- **Key rotation:** the hello carries a 4-byte `key_id`; `SessionServer` accepts a list of private
+  keys (current and next).
+- Classical-only (X25519) session keys are refused unless `allow_classical=True`.
+- Hello layout: `nonce(8)` replaces the device-chosen `session_id`, plus `key_id(4)` after `auth`
+  (hello is 4 bytes larger). Session KAT vectors regenerated (`hello_nonce`, `key_id`,
+  `session_id` = derived). C ports must follow `docs/PROTOCOL_SESSION.md`.
 
 - README: install from GitHub until the first PyPI release; CI badge; test count updated; the IoT
   session's missing forward secrecy against server-key theft is stated in Limitations (EN/HE).

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pq-secure-channel"
-version = "0.5.0"
+version = "0.6.0"
 description = "Post-quantum cryptography for developers (ML-KEM / ML-DSA, X-Wing, HPKE) and an end-to-end channel for apps, APIs and messaging that stays secure even if TLS is broken"
 readme = "README.md"
 requires-python = ">=3.10"
