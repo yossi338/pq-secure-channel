@@ -29,7 +29,7 @@ PQC-1, הפרוטוקול שתכננו בעצמנו בגרסה 0.2, נשאר ב�
 
 ## התקנה
 
-החבילה עוד לא נמצאת ב־PyPI. הגרסה הראשונה שתפורסם שם היא 0.5.0, ועד אז מתקינים מ־GitHub:
+החבילה עוד לא נמצאת ב־PyPI. הגרסה הראשונה שתפורסם שם היא 0.6.0, ועד אז מתקינים מ־GitHub:
 
 ```bash
 pip install "pq-secure-channel @ git+https://github.com/yossi338/pq-secure-channel"            # הליבה: kem, sign, envelope, hpke, session. תלויה רק ב־cryptography

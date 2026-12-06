@@ -34,7 +34,8 @@ v0.3:
 6. Compact IoT sessions ([PROTOCOL_SESSION.md](../PROTOCOL_SESSION.md), `session.py`, added in 0.4):
    one HPKE setup per session with keys from `Export()`, explicit 64-bit counters as AES-GCM nonces,
    key confirmation in the hello, device authentication by HPKE `mode_psk` or by signature,
-   64-message replay window, hello freshness. Session KATs: `tests/kat/pqchannel_session_v1.json`. Is it sound for lossy, reordering transports (MQTT QoS 0/1, LoRaWAN, UDP)?
+   64-message replay window, hello freshness, derived session ids, per-device session quotas,
+   uniform hello errors (fixes for findings of an internal review, Dec 2026). Session KATs: `tests/kat/pqchannel_session_v1.json`. Is it sound for lossy, reordering transports (MQTT QoS 0/1, LoRaWAN, UDP)?
 
 **B. Implementation review** (Python `src/pqchannel/`, Java `clients/java/`):
 1. `hpke.py` / `Hpke.java`: RFC 9180 key schedule and X-Wing combiner glue on top of pyca/JDK

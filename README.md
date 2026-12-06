@@ -31,7 +31,7 @@ need per-session forward secrecy (see [docs/PROTOCOL.md](docs/PROTOCOL.md)).
 
 ## Install
 
-Not on PyPI yet: the first release there will be 0.5.0. Until then, install from GitHub:
+Not on PyPI yet: the first release there will be 0.6.0. Until then, install from GitHub:
 
 ```bash
 pip install "pq-secure-channel @ git+https://github.com/yossi338/pq-secure-channel"            # core: kem, sign, envelope, hpke, session. Only needs `cryptography`

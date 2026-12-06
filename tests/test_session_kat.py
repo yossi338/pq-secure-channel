@@ -5,6 +5,7 @@ Each vector is checked twice: by an independent re-derivation written straight f
 docs/PROTOCOL_SESSION.md (HPKE + AES-GCM only, no session code), and by pqchannel.session itself,
 including byte-exact re-encryption. Other implementations should pass the same checks.
 """
+import hashlib
 import json
 from pathlib import Path
 
@@ -28,21 +29,24 @@ def nonce(counter: int) -> bytes:
 def test_spec_rederivation(v):
     """Implements the receive side from the spec text alone."""
     hello = h(v["hello"])
-    assert hello[0] == 0x01 and hello[1] == 0x01 and hello[2:10].hex() == v["session_id"]
+    # version | type | nonce(8) | kem_scheme | auth | key_id(4) | t(8) | id_len | device_id | enc | tag | [sig]
+    assert hello[0] == 0x01 and hello[1] == 0x01 and hello[2:10].hex() == v["hello_nonce"]
     assert hello[10] == v["kem_scheme"] and hello[11] == (1 if v["auth"] == "psk" else 0)
-    assert int.from_bytes(hello[12:20], "big") == v["timestamp"]
-    id_len = hello[20]
-    device_id = hello[21:21 + id_len]
+    assert hello[12:16] == hashlib.sha256(h(v["server_pk"])).digest()[:4] and hello[12:16].hex() == v["key_id"]
+    assert int.from_bytes(hello[16:24], "big") == v["timestamp"]
+    id_len = hello[24]
+    device_id = hello[25:25 + id_len]
     assert device_id.hex() == v["device_id"]
 
     scheme, sk = S.parse(h(v["server_sk"]), S.KIND_KEM_PRIVATE, S.KEM_SCHEMES, lambda s: s.private_key_len)
-    enc_start = 21 + id_len
+    enc_start = 25 + id_len
     enc_end = enc_start + scheme.ciphertext_len
     psk = {"psk": h(v["psk"]), "psk_id": device_id} if v["psk"] else {}
     ctx = suite_for(scheme).setup_recipient(hello[enc_start:enc_end], sk,
                                             info=h(DOC["info_prefix"]) + hello[:enc_start], **psk)
     k_up, k_down = ctx.export(h(DOC["export_up"]), 32), ctx.export(h(DOC["export_down"]), 32)
-    assert (k_up.hex(), k_down.hex()) == (v["k_up"], v["k_down"])
+    sid = ctx.export(h(DOC["export_session_id"]), 8)
+    assert (k_up.hex(), k_down.hex(), sid.hex()) == (v["k_up"], v["k_down"], v["session_id"])
 
     # key-confirmation tag: AES-256-GCM(k_up, counter 0, aad = hello up to enc end, "")
     assert AESGCM(k_up).decrypt(nonce(0), hello[enc_end:enc_end + 16], hello[:enc_end]) == b""
@@ -65,11 +69,12 @@ def test_spec_rederivation(v):
 def test_library_against_vectors(v):
     device_id = h(v["device_id"])
     srv = session.SessionServer(
-        h(v["server_sk"]), max_hello_age=None,
+        h(v["server_sk"]), max_hello_age=None, allow_classical=v["kem_mode"] == "off",
         device_psks={device_id: h(v["psk"])} if v["psk"] else None,
         device_keys={device_id: h(v["device_sign_pk"])} if v["signed"] else None)
     s = srv.accept(h(v["hello"]))
     assert s.authenticated == (v["psk"] is not None or v["signed"])
+    assert s.session_id.hex() == v["session_id"]
     dev = session.DeviceSession(h(v["session_id"]), h(v["k_up"]), h(v["k_down"]))
     for m in v["messages"]:
         msg, aad = h(m["message"]), h(m["aad"])

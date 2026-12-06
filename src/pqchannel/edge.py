@@ -417,7 +417,7 @@ class EdgeUnwrap(_EdgeServerBase):
         self._sessions = SessionServer(
             private_key, device_keys=device_keys, require_device_auth=device_keys is not None,
             max_hello_age=None if allow_no_clock else self.limits.max_hello_age,
-            max_sessions=1 << 62, idle_timeout=None)
+            max_sessions=1 << 62, idle_timeout=None, max_sessions_per_device=None)
         self._seen = _ReplayCache(self.limits.max_replay_ids, replay_cache)
 
     async def close(self) -> None:

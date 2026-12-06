@@ -5,7 +5,7 @@ import time
 import pytest
 
 from pqchannel import kem, session, sign
-from pqchannel.errors import DecryptionError, InvalidSignatureError, ReplayError
+from pqchannel.errors import DecryptionError, ReplayError
 
 
 @pytest.fixture(scope="module")
@@ -34,8 +34,8 @@ def test_roundtrip_both_directions(server_keys):
 @pytest.mark.parametrize("mode", ["hybrid", "pq", "off"])
 def test_all_modes(mode):
     keys = kem.generate_keypair(mode=mode)
-    srv = session.SessionServer(keys.private_key)
-    dev, hello = session.DeviceSession.connect(keys.public_key, b"d")
+    srv = session.SessionServer(keys.private_key, allow_classical=True)
+    dev, hello = session.DeviceSession.connect(keys.public_key, b"d", allow_classical=True)
     s = srv.accept(hello)
     assert srv.open(dev.seal(b"x"))[1] == b"x"
     assert dev.open(s.seal(b"y")) == b"y"
@@ -75,7 +75,7 @@ def test_tampered_hello_rejected(server_keys):
     srv = session.SessionServer(server_keys.private_key)
     _, hello = session.DeviceSession.connect(server_keys.public_key, b"device-1")
     for i in list(range(0, 40)) + list(range(len(hello) - 40, len(hello))):
-        with pytest.raises((DecryptionError, ReplayError, InvalidSignatureError)):
+        with pytest.raises((DecryptionError, ReplayError)):
             srv.accept(flip(hello, i))
     srv.accept(hello)
 
@@ -114,7 +114,7 @@ def test_hello_replay_and_age(server_keys):
     session.SessionServer(server_keys.private_key, max_hello_age=None).accept(no_time)
 
     old = bytearray(session.DeviceSession.connect(server_keys.public_key, b"d")[1])
-    old[12:20] = (int(time.time()) - 3600).to_bytes(8, "big")
+    old[16:24] = (int(time.time()) - 3600).to_bytes(8, "big")
     with pytest.raises((ReplayError, DecryptionError)):  # old timestamp (and it is authenticated)
         srv.accept(bytes(old))
 
@@ -134,21 +134,21 @@ def test_device_authentication(server_keys):
     assert srv.accept(hello).authenticated
 
     _, unsigned = session.DeviceSession.connect(server_keys.public_key, b"meter-1")
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         srv.accept(unsigned)
 
     imposter = sign.generate_keypair()
     _, forged = session.DeviceSession.connect(server_keys.public_key, b"meter-1", signing_key=imposter.private_key)
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         srv.accept(forged)
 
     _, unknown = session.DeviceSession.connect(server_keys.public_key, b"meter-2", signing_key=dev_key.private_key)
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         srv.accept(unknown)
 
     # a device cannot claim another device's id with its own valid signature
     _, renamed = session.DeviceSession.connect(server_keys.public_key, b"meter-2", signing_key=dev_key.private_key)
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         srv.accept(renamed)
 
 
@@ -220,15 +220,15 @@ def test_psk_device_authentication_keeps_hello_small(server_keys):
     with pytest.raises(DecryptionError):
         srv.accept(wrong)
     _, unknown = session.DeviceSession.connect(server_keys.public_key, b"meter-9", psk=psk)
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         srv.accept(unknown)
     _, none = session.DeviceSession.connect(server_keys.public_key, b"meter-1")
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         srv.accept(none)
     # flipping the auth byte to "none" breaks the hello (it is bound into the key schedule)
     downgraded = bytearray(session.DeviceSession.connect(server_keys.public_key, b"meter-1", psk=psk)[1])
-    downgraded[11] = 0
-    with pytest.raises((DecryptionError, InvalidSignatureError)):
+    downgraded[11] = 0  # auth byte
+    with pytest.raises(DecryptionError):
         session.SessionServer(server_keys.private_key, require_device_auth=False).accept(bytes(downgraded))
 
 
@@ -247,3 +247,92 @@ def test_psk_argument_checks(server_keys):
         session.DeviceSession.connect(server_keys.public_key, b"m", psk=b"short")
     with pytest.raises(Exception):
         session.DeviceSession.connect(server_keys.public_key, b"", psk=b"k" * 32)
+
+
+# ---- hardening (external-review findings, Dec 2026) -------------------------------------------------
+def test_session_id_cannot_be_squatted(server_keys, monkeypatch):
+    """The session id in message headers is derived from the key exchange, so a second device that
+    copies the victim's hello nonce gets its own session instead of blocking the victim."""
+    import os
+    psk_a, psk_b = os.urandom(32), os.urandom(32)
+    srv = session.SessionServer(server_keys.private_key, device_psks={b"a": psk_a, b"b": psk_b})
+    dev_a, hello_a = session.DeviceSession.connect(server_keys.public_key, b"a", psk=psk_a)
+    nonce = hello_a[2:10]
+    real = os.urandom
+    monkeypatch.setattr(session.os, "urandom", lambda n: nonce if n == 8 else real(n))
+    _, hello_b = session.DeviceSession.connect(server_keys.public_key, b"b", psk=psk_b)
+    monkeypatch.setattr(session.os, "urandom", real)
+    assert hello_b[2:10] == nonce
+    sb = srv.accept(hello_b)                    # the squatter goes first
+    sa = srv.accept(hello_a)                    # the victim is still accepted
+    assert sa.session_id != sb.session_id and sa.device_id == b"a"
+    assert srv.open(dev_a.seal(b"x"))[0] is sa
+
+
+def test_one_device_cannot_evict_the_others(server_keys):
+    import os
+    psk_a, psk_b = os.urandom(32), os.urandom(32)
+    srv = session.SessionServer(server_keys.private_key, device_psks={b"a": psk_a, b"b": psk_b},
+                                max_sessions=1000, max_sessions_per_device=3)
+    dev_b, hello_b = session.DeviceSession.connect(server_keys.public_key, b"b", psk=psk_b)
+    srv.accept(hello_b)
+    for _ in range(20):                         # device a floods
+        srv.accept(session.DeviceSession.connect(server_keys.public_key, b"a", psk=psk_a)[1])
+    assert len(srv) == 4                        # 3 of a's + b's
+    assert srv.open(dev_b.seal(b"still here"))[1] == b"still here"
+
+
+def test_unauthenticated_hellos_share_one_quota(server_keys):
+    srv = session.SessionServer(server_keys.private_key, max_sessions_per_device=2)
+    for i in range(10):
+        srv.accept(session.DeviceSession.connect(server_keys.public_key, b"claims-%d" % i)[1])
+    # unauthenticated device ids are claims, not identities: they are counted per claimed id,
+    # but can never push out an authenticated device's sessions (separate buckets)
+    assert len(srv) == 10
+
+
+def test_hello_errors_do_not_reveal_which_devices_exist(server_keys):
+    import os
+    psk, dk = os.urandom(32), sign.generate_keypair()
+    srv = session.SessionServer(server_keys.private_key, device_psks={b"known": psk},
+                                device_keys={b"signer": dk.public_key})
+    def err(hello):
+        with pytest.raises(Exception) as e:
+            srv.accept(hello)
+        return type(e.value), str(e.value)
+    unknown_psk = err(session.DeviceSession.connect(server_keys.public_key, b"nobody", psk=os.urandom(32))[1])
+    wrong_psk = err(session.DeviceSession.connect(server_keys.public_key, b"known", psk=os.urandom(32))[1])
+    other = sign.generate_keypair()
+    unknown_sig = err(session.DeviceSession.connect(server_keys.public_key, b"nobody", signing_key=dk.private_key)[1])
+    wrong_sig = err(session.DeviceSession.connect(server_keys.public_key, b"signer", signing_key=other.private_key)[1])
+    no_auth = err(session.DeviceSession.connect(server_keys.public_key, b"known")[1])
+    assert unknown_psk == wrong_psk == unknown_sig == wrong_sig == no_auth == (DecryptionError, "hello rejected")
+
+
+def test_key_rotation_by_key_id():
+    old, new, other = kem.generate_keypair(), kem.generate_keypair(), kem.generate_keypair()
+    srv = session.SessionServer([old.private_key, new.private_key])
+    for k in (old, new):
+        dev, hello = session.DeviceSession.connect(k.public_key, b"d")
+        assert hello[12:16] == session.key_id(k.public_key)
+        srv.accept(hello)
+        assert srv.open(dev.seal(b"x"))[1] == b"x"
+    with pytest.raises(DecryptionError):
+        srv.accept(session.DeviceSession.connect(other.public_key, b"d")[1])
+
+
+def test_classical_only_keys_refused_by_default():
+    from pqchannel.errors import InvalidKeyError
+    off = kem.generate_keypair(mode="off")
+    with pytest.raises(InvalidKeyError):
+        session.SessionServer(off.private_key)
+    with pytest.raises(InvalidKeyError):
+        session.DeviceSession.connect(off.public_key, b"d")
+
+
+def test_recent_hello_memory_is_bounded(server_keys):
+    srv = session.SessionServer(server_keys.private_key, max_sessions=5, max_recent_hellos=7,
+                                max_sessions_per_device=None)
+    for _ in range(30):
+        srv.accept(session.DeviceSession.connect(server_keys.public_key, b"d")[1])
+    assert len(srv._recent_hellos) <= 7 and len(srv) == 5

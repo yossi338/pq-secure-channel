@@ -27,26 +27,30 @@ T = 1764950400  # fixed timestamp (2025-12-05T16:00:00Z); 0 is used in one vecto
 
 def keys_of(hello: bytes, server_sk: bytes, psk: bytes | None) -> tuple[bytes, bytes]:
     scheme, sk = S.parse(server_sk, S.KIND_KEM_PRIVATE, S.KEM_SCHEMES, lambda s: s.private_key_len)
-    id_len = hello[20]
-    enc_start = 21 + id_len
+    fixed = session._HELLO_FIXED
+    id_len = hello[fixed - 1]
+    enc_start = fixed + id_len
     prefix, enc = hello[:enc_start], hello[enc_start:enc_start + scheme.ciphertext_len]
-    extra = {"psk": psk, "psk_id": hello[21:enc_start]} if psk else {}
+    extra = {"psk": psk, "psk_id": hello[fixed:enc_start]} if psk else {}
     ctx = suite_for(scheme).setup_recipient(enc, sk, info=session.INFO + prefix, **extra)
-    return ctx.export(session.EXP_UP, 32), ctx.export(session.EXP_DOWN, 32)
+    return ctx.export(session.EXP_UP, 32), ctx.export(session.EXP_DOWN, 32), ctx.export(session.EXP_SID, 8)
 
 
 def vector(name: str, mode: str, device_id: bytes, psk: bool, signed: bool, timestamp: int) -> dict:
     server = kem.generate_keypair(mode=mode)
+    classical = mode == "off"
     p = os.urandom(32) if psk else None
     dk = sign.generate_keypair() if signed else None
     dev, hello = session.DeviceSession.connect(server.public_key, device_id, psk=p,
                                                signing_key=dk.private_key if dk else None,
-                                               timestamp=timestamp if timestamp else False)
-    k_up, k_down = keys_of(hello, server.private_key, p)
-    srv = session.SessionServer(server.private_key, max_hello_age=None,
+                                               timestamp=timestamp if timestamp else False,
+                                               allow_classical=classical)
+    k_up, k_down, sid = keys_of(hello, server.private_key, p)
+    srv = session.SessionServer(server.private_key, max_hello_age=None, allow_classical=classical,
                                 device_psks={device_id: p} if p else None,
                                 device_keys={device_id: dk.public_key} if dk else None)
     s = srv.accept(hello)
+    assert s.session_id == sid
     msgs = []
     for payload, aad in ((b"", b""), (b'{"kwh": 12.7}', b"dev/" + device_id + b"/up"), (os.urandom(100), b"")):
         m = dev.seal(payload, aad=aad)
@@ -60,11 +64,12 @@ def vector(name: str, mode: str, device_id: bytes, psk: bool, signed: bool, time
         assert dev.open(m, aad=aad) == payload
     return {
         "name": name, "kem_mode": mode, "kem_scheme": hello[10], "auth": "psk" if psk else "none",
-        "signed": signed, "timestamp": int.from_bytes(hello[12:20], "big"),
+        "signed": signed, "timestamp": int.from_bytes(hello[session._HELLO_FIXED - 9:session._HELLO_FIXED - 1], "big"),
+        "key_id": hello[12:16].hex(),
         "server_sk": server.private_key.hex(), "server_pk": server.public_key.hex(),
         "device_id": device_id.hex(), "psk": p.hex() if p else None,
         "device_sign_pk": dk.public_key.hex() if dk else None,
-        "session_id": hello[2:10].hex(), "hello": hello.hex(),
+        "hello_nonce": hello[2:10].hex(), "session_id": sid.hex(), "hello": hello.hex(),
         "k_up": k_up.hex(), "k_down": k_down.hex(), "messages": msgs,
     }
 
@@ -82,7 +87,8 @@ def main() -> None:
         "description": "Known-answer vectors for pqchannel session v1 (docs/PROTOCOL_SESSION.md). "
                        "Keys use pqchannel's 5-byte key header. All byte strings are hex.",
         "info_prefix": session.INFO.hex(), "export_up": session.EXP_UP.hex(),
-        "export_down": session.EXP_DOWN.hex(), "vectors": vectors}, indent=1) + "\n")
+        "export_down": session.EXP_DOWN.hex(), "export_session_id": session.EXP_SID.hex(),
+        "vectors": vectors}, indent=1) + "\n")
     print(f"wrote {len(vectors)} vectors to {OUT}")
 
 
