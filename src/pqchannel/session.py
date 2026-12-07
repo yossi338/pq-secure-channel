@@ -56,8 +56,26 @@ message = 0x01 | type(1: 0x02 up, 0x03 down) | session_id(8) | counter(8) | AES-
   hello and its old messages once more. Use timestamps wherever the device has a clock.
 * Counters live in memory. After a reboot the device must send a new hello (new session keys), so a
   counter is never reused under the same key.
-* No forward secrecy against later theft of the *server's* KEM private key: rotate it (devices can
-  hold the current and the next public key) and keep it in an HSM / KMS where possible.
+* The one-way hello has no forward secrecy against later theft of the *server's* KEM private key:
+  rotate it (devices can hold the current and the next public key) and keep it in an HSM / KMS.
+  Where one round trip is acceptable, :class:`DeviceHandshake` adds forward secrecy (below).
+
+Forward-secret handshake (optional; docs/PROTOCOL_SESSION.md section 4a)
+------------------------------------------------------------------------
+hello_fs = as above with type 0x04 and a fresh ephemeral KEM public key ``eph_pk`` after device_id;
+           ctx1 as above (hello_id = its session id export; fs_psk = Export("pqchannel session fs psk"))
+ack      = 0x01 | 0x05 | hello_id(8) | enc2 | tag2(16)
+           enc2, ctx2 = HPKE.SetupPSKS(eph_pk, info = "pqchannel session fs v1" || hello_fs[:tag end],
+                                       psk = fs_psk, psk_id = "pqchannel session fs")
+           session keys and id from ctx2; tag2 = AES-256-GCM(k_down, nonce = 0, aad = ack[:before tag2], "")
+
+    hs, hello = session.DeviceHandshake.start(server_keys.public_key, device_id=b"meter-0042", psk=device_psk)
+    publish("dev/meter-0042/hello", hello)
+    s = server.accept(hello); publish("dev/meter-0042/down", s.ack)     # server
+    dev = hs.finish(ack)                                                 # device; then as before
+
+The device deletes its ephemeral private key after the ack, so recorded sessions stay confidential
+even if the server key and the device PSK leak later.
 
 Status: like the rest of the project, not yet externally reviewed.
 """
@@ -78,16 +96,22 @@ from . import sign as _sign
 from .envelope import suite_for
 from .errors import DecryptionError, InvalidKeyError, InvalidSignatureError, PQCError, ReplayError
 
-__all__ = ["DeviceSession", "ServerSession", "SessionServer", "MESSAGE_OVERHEAD", "UnknownSessionError"]
+__all__ = ["DeviceSession", "DeviceHandshake", "ServerSession", "SessionServer", "MESSAGE_OVERHEAD",
+           "UnknownSessionError"]
 
 VERSION = 0x01
 T_HELLO, T_UP, T_DOWN = 0x01, 0x02, 0x03
+T_HELLO_FS, T_ACK = 0x04, 0x05
 AUTH_NONE, AUTH_PSK = 0x00, 0x01
 KEY_ID_LEN = 4
 _HELLO_FIXED = 2 + 8 + 1 + 1 + KEY_ID_LEN + 8 + 1   # up to and including len(device_id)
 INFO = b"pqchannel session v1\x00"
 EXP_UP, EXP_DOWN = b"pqchannel session up", b"pqchannel session down"
 EXP_SID = b"pqchannel session id"
+INFO_FS = b"pqchannel session fs v1\x00"
+EXP_FS_PSK = b"pqchannel session fs psk"
+FS_PSK_ID = b"pqchannel session fs"
+_ACK_HDR = 2 + 8
 SIG_CONTEXT = b"pqchannel session hello v1"
 TAG_LEN = 16
 _MSG_HDR = struct.Struct(">BB8sQ")          # version, type, session_id, counter
@@ -200,46 +224,135 @@ class DeviceSession(_Channel):
         ``timestamp``: True = now, an int = that Unix time (for devices with their own clock source),
         ``False`` for devices without a reliable clock
         (the server must then accept hellos without a time, see ``SessionServer(max_hello_age=None)``).
+        For forward secrecy (one round trip more), use :meth:`DeviceHandshake.start` instead.
         """
-        device_id = bytes(device_id)
-        if len(device_id) > 255:
-            raise InvalidKeyError("device_id must be at most 255 bytes")
-        if psk is not None:
-            if len(psk) < 32:
-                raise InvalidKeyError("psk must be at least 32 random bytes")
-            if not device_id:
-                raise InvalidKeyError("psk authentication needs a device_id")
-        scheme, pk = S.parse(server_public_key, S.KIND_KEM_PUBLIC, S.KEM_SCHEMES, lambda s: s.public_key_len)
-        if scheme.legacy:
-            raise InvalidKeyError(f"{scheme.name} keys are read-only in v0.3; generate a new key pair")
-        if scheme.mode == "off" and not allow_classical:
-            raise InvalidKeyError("classical-only (X25519) server key: not post-quantum; pass allow_classical=True "
-                                  "only for tests")
-        nonce = os.urandom(8)
-        t = int(time.time()) if timestamp is True else 0 if timestamp is False else int(timestamp)
-        if not 0 <= t < 1 << 63:
-            raise InvalidKeyError("timestamp out of range")
-        auth = AUTH_PSK if psk is not None else AUTH_NONE
-        prefix = bytes([VERSION, T_HELLO]) + nonce + bytes([scheme.id, auth]) + key_id(server_public_key) \
-            + t.to_bytes(8, "big") + bytes([len(device_id)]) + device_id
-        psk_args = {"psk": bytes(psk), "psk_id": device_id} if psk is not None else {}
-        enc, ctx = suite_for(scheme).setup_sender(pk, info=INFO + prefix, **psk_args)
+        hello, ctx, _ = _build_hello(server_public_key, device_id, signing_key, timestamp, psk, allow_classical,
+                                     eph_pk=None)
         k_up, k_down, sid = _derive(ctx)
-        body = prefix + enc
-        hello = body + AESGCM(k_up).encrypt(_nonce(0), b"", body)
-        if signing_key is not None:
-            hello += _sign.sign(signing_key, hello, context=SIG_CONTEXT)
         return cls(sid, k_up, k_down), hello
+
+
+def _build_hello(server_public_key: bytes, device_id: bytes, signing_key: bytes | None, timestamp: bool | int,
+                 psk: bytes | None, allow_classical: bool, eph_pk: bytes | None):
+    """Build a hello (type 0x01, or 0x04 when ``eph_pk`` is given). Returns (hello, ctx1, scheme).
+    ``eph_pk`` may be a callable ``scheme -> raw public key`` (the KEM is that of the server key)."""
+    device_id = bytes(device_id)
+    if len(device_id) > 255:
+        raise InvalidKeyError("device_id must be at most 255 bytes")
+    if psk is not None:
+        if len(psk) < 32:
+            raise InvalidKeyError("psk must be at least 32 random bytes")
+        if not device_id:
+            raise InvalidKeyError("psk authentication needs a device_id")
+    scheme, pk = S.parse(server_public_key, S.KIND_KEM_PUBLIC, S.KEM_SCHEMES, lambda s: s.public_key_len)
+    if scheme.legacy:
+        raise InvalidKeyError(f"{scheme.name} keys are read-only in v0.3; generate a new key pair")
+    if scheme.mode == "off" and not allow_classical:
+        raise InvalidKeyError("classical-only (X25519) server key: not post-quantum; pass allow_classical=True "
+                              "only for tests")
+    if callable(eph_pk):
+        eph_pk = eph_pk(scheme)
+    nonce = os.urandom(8)
+    t = int(time.time()) if timestamp is True else 0 if timestamp is False else int(timestamp)
+    if not 0 <= t < 1 << 63:
+        raise InvalidKeyError("timestamp out of range")
+    auth = AUTH_PSK if psk is not None else AUTH_NONE
+    prefix = bytes([VERSION, T_HELLO if eph_pk is None else T_HELLO_FS]) + nonce + bytes([scheme.id, auth]) \
+        + key_id(server_public_key) + t.to_bytes(8, "big") + bytes([len(device_id)]) + device_id \
+        + (bytes(eph_pk) if eph_pk is not None else b"")
+    psk_args = {"psk": bytes(psk), "psk_id": device_id} if psk is not None else {}
+    enc, ctx = suite_for(scheme).setup_sender(pk, info=INFO + prefix, **psk_args)
+    body = prefix + enc
+    hello = body + AESGCM(ctx.export(EXP_UP, 32)).encrypt(_nonce(0), b"", body)
+    if signing_key is not None:
+        hello += _sign.sign(signing_key, hello, context=SIG_CONTEXT)
+    return hello, ctx, scheme
+
+
+def _fs_info(hello_to_tag: bytes) -> bytes:
+    return INFO_FS + bytes(hello_to_tag)
+
+
+class DeviceHandshake:
+    """Forward-secret session start (docs/PROTOCOL_SESSION.md section 4a): one round trip.
+
+        hs, hello = DeviceHandshake.start(server_public_key, device_id=b"meter-0042", psk=device_psk)
+        publish(hello) ... ack = receive()        # the server's answer on the down channel
+        dev = hs.finish(ack)                      # a DeviceSession; the ephemeral key is gone
+
+    Arguments of :meth:`start` are those of :meth:`DeviceSession.connect`. ``finish`` accepts
+    exactly one valid ack; anything else raises ``DecryptionError`` and leaves the handshake usable
+    (a forged or corrupted ack does not end it).
+    """
+
+    def __init__(self, scheme, eph_sk: bytes, hello_id: bytes, fs_psk: bytes, hello_to_tag: bytes) -> None:
+        self._scheme, self._eph_sk, self._fs_psk = scheme, eph_sk, fs_psk
+        self.hello_id = hello_id
+        self._hello_to_tag = hello_to_tag
+        self._lock = threading.Lock()
+
+    @classmethod
+    def start(cls, server_public_key: bytes, device_id: bytes = b"", signing_key: bytes | None = None,
+              timestamp: bool | int = True, psk: bytes | None = None,
+              allow_classical: bool = False) -> tuple["DeviceHandshake", bytes]:
+        eph = {}
+
+        def make_eph(scheme):
+            eph["sk"], pk = scheme.hpke.generate()
+            return pk
+        hello, ctx, scheme = _build_hello(server_public_key, device_id, signing_key, timestamp, psk,
+                                          allow_classical, eph_pk=make_eph)
+        return cls(scheme, eph["sk"], ctx.export(EXP_SID, 8), ctx.export(EXP_FS_PSK, 32),
+                   hello[:_hello_tag_end(hello, scheme)]), hello
+
+    @property
+    def ack_len(self) -> int:
+        return _ACK_HDR + self._scheme.ciphertext_len + TAG_LEN
+
+    def finish(self, ack: bytes) -> "DeviceSession":
+        ack = bytes(ack)
+        with self._lock:
+            if self._eph_sk is None:
+                raise DecryptionError("handshake already finished")
+            if len(ack) != self.ack_len or ack[0] != VERSION or ack[1] != T_ACK or ack[2:10] != self.hello_id:
+                raise DecryptionError("not the ack for this hello")
+            enc2 = ack[_ACK_HDR:_ACK_HDR + self._scheme.ciphertext_len]
+            try:
+                ctx2 = suite_for(self._scheme).setup_recipient(enc2, self._eph_sk, info=_fs_info(self._hello_to_tag),
+                                                               psk=self._fs_psk, psk_id=FS_PSK_ID)
+                k_up, k_down, sid = _derive(ctx2)
+                AESGCM(k_down).decrypt(_nonce(0), ack[-TAG_LEN:], ack[:-TAG_LEN])
+            except (InvalidTag, PQCError, ValueError):
+                raise DecryptionError("ack rejected") from None
+            self._eph_sk = self._fs_psk = None   # forward secrecy: nothing left that opens enc2
+        dev = DeviceSession(sid, k_up, k_down)
+        with dev._lock:
+            dev._window.mark(0)   # down counter 0 was the ack tag
+        return dev
+
+
+def _hello_tag_end(hello: bytes, scheme) -> int:
+    id_len = hello[_HELLO_FIXED - 1]
+    eph = scheme.public_key_len if hello[1] == T_HELLO_FS else 0
+    return _HELLO_FIXED + id_len + eph + scheme.ciphertext_len + TAG_LEN
 
 
 class ServerSession(_Channel):
     """The server end of one device session (returned by :class:`SessionServer`)."""
 
-    def __init__(self, session_id: bytes, device_id: bytes, authenticated: bool, k_up: bytes, k_down: bytes):
-        super().__init__(session_id, k_down, k_up, T_DOWN, T_UP, first_counter=0)
-        self._window.mark(0)  # counter 0 (up) was the hello tag
+    def __init__(self, session_id: bytes, device_id: bytes, authenticated: bool, k_up: bytes, k_down: bytes,
+                 ack: bytes | None = None):
+        # one-way: down starts at 0. Forward-secret: down counter 0 is the ack tag, so start at 1.
+        super().__init__(session_id, k_down, k_up, T_DOWN, T_UP, first_counter=0 if ack is None else 1)
+        self._window.mark(0)  # counter 0 (up) was the hello tag (one-way) or is unused (forward-secret)
         self.device_id = device_id
         self.authenticated = authenticated
+        #: forward-secret handshake: the answer to send to the device (on its down channel), else None
+        self.ack = ack
+
+    @property
+    def forward_secret(self) -> bool:
+        return self.ack is not None
 
 
 class SessionServer:
@@ -255,6 +368,8 @@ class SessionServer:
     ``max_sessions_per_device``: one device (or all unauthenticated hellos together) cannot hold
     more sessions than this; its oldest session is dropped instead of other devices' sessions.
     ``allow_classical``: accept an X25519-only server key (tests only; not post-quantum).
+    ``require_forward_secrecy``: reject one-way hellos (type 0x01); accept only the forward-secret
+    handshake (:class:`DeviceHandshake`), whose sessions carry an ``ack`` to send back.
 
     Every hello that fails authentication (bad tag, unknown device, wrong PSK or signature,
     missing device authentication) raises the same ``DecryptionError("hello rejected")``, so a
@@ -267,7 +382,7 @@ class SessionServer:
                  device_psks: Mapping[bytes, bytes] | Callable[[bytes], bytes | None] | None = None,
                  max_sessions: int = 100_000, idle_timeout: float | None = 24 * 3600,
                  max_sessions_per_device: int | None = 8, max_recent_hellos: int = 1_000_000,
-                 allow_classical: bool = False) -> None:
+                 allow_classical: bool = False, require_forward_secrecy: bool = False) -> None:
         from .kem import public_key_from_private
         keys = [private_key] if isinstance(private_key, (bytes, bytearray, memoryview)) else list(private_key)
         if not keys:
@@ -287,6 +402,7 @@ class SessionServer:
         self.max_sessions, self.idle_timeout = max_sessions, idle_timeout
         self.max_sessions_per_device = max_sessions_per_device
         self.max_recent_hellos = max_recent_hellos
+        self.require_forward_secrecy = require_forward_secrecy
         self._sessions: OrderedDict[bytes, ServerSession] = OrderedDict()
         self._by_device: dict[tuple[bool, bytes], OrderedDict[bytes, None]] = {}
         self._recent_hellos: OrderedDict[bytes, float] = OrderedDict()   # session id -> accepted at
@@ -307,8 +423,11 @@ class SessionServer:
         any authentication failure and ``ReplayError`` for stale or repeated hellos."""
         hello = bytes(hello)
         fixed = _HELLO_FIXED
-        if len(hello) < fixed or hello[0] != VERSION or hello[1] != T_HELLO:
+        if len(hello) < fixed or hello[0] != VERSION or hello[1] not in (T_HELLO, T_HELLO_FS):
             raise DecryptionError("not a session hello")
+        fs = hello[1] == T_HELLO_FS
+        if self.require_forward_secrecy and not fs:
+            raise DecryptionError("hello rejected")
         scheme_id, auth = hello[10], hello[11]
         kid = hello[12:12 + KEY_ID_LEN]
         t = int.from_bytes(hello[fixed - 9:fixed - 1], "big")
@@ -317,12 +436,14 @@ class SessionServer:
         if entry is None or entry[0].id != scheme_id or auth not in (AUTH_NONE, AUTH_PSK):
             raise DecryptionError("hello rejected")
         scheme, sk = entry
-        enc_start = fixed + id_len
+        eph_start = fixed + id_len
+        enc_start = eph_start + (scheme.public_key_len if fs else 0)
         enc_end = enc_start + scheme.ciphertext_len
         tag_end = enc_end + TAG_LEN
         if len(hello) < tag_end:
             raise DecryptionError("hello rejected")
-        device_id = bytes(hello[fixed:enc_start])
+        device_id = bytes(hello[fixed:eph_start])
+        eph_pk = bytes(hello[eph_start:enc_start])
         prefix, enc = hello[:enc_start], hello[enc_start:enc_end]
         signature = hello[tag_end:]
 
@@ -364,17 +485,33 @@ class SessionServer:
         if self.require_device_auth and not authenticated:
             raise DecryptionError("hello rejected")
 
-        s = ServerSession(sid, device_id, authenticated, k_up, k_down)
+        hello_id = sid
+        ack = None
+        if fs:
+            # only now, after the hello and the device are authenticated: encapsulate to the device's
+            # ephemeral key, keyed with a PSK only the holder of the server key can compute
+            try:
+                enc2, ctx2 = suite_for(scheme).setup_sender(eph_pk, info=_fs_info(hello[:tag_end]),
+                                                            psk=ctx.export(EXP_FS_PSK, 32), psk_id=FS_PSK_ID)
+            except (PQCError, ValueError):
+                raise DecryptionError("hello rejected") from None   # invalid ephemeral key
+            k_up, k_down, sid = _derive(ctx2)
+            body = bytes([VERSION, T_ACK]) + hello_id + enc2
+            ack = body + AESGCM(k_down).encrypt(_nonce(0), b"", body)
+
+        s = ServerSession(sid, device_id, authenticated, k_up, k_down, ack=ack)
         bucket = (authenticated, device_id)
         with self._lock:
             self._expire()
-            if sid in self._sessions or sid in self._recent_hellos:
+            if hello_id in self._recent_hellos or sid in self._sessions:
                 raise ReplayError("hello already accepted")
             self._sessions[sid] = s
             self._by_device.setdefault(bucket, OrderedDict())[sid] = None
             s._bucket = bucket
-            if self.max_hello_age is not None:
-                self._recent_hellos[sid] = time.time()
+            # forward-secret hellos are remembered even without timestamps: a replay yields a new,
+            # useless session each time and must not be able to fill the device's quota
+            if self.max_hello_age is not None or fs:
+                self._recent_hellos[hello_id] = time.time()
                 while len(self._recent_hellos) > self.max_recent_hellos:
                     self._recent_hellos.popitem(last=False)
             mine = self._by_device[bucket]

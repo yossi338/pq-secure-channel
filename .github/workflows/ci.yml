@@ -91,6 +91,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[mqtt-demo]"
       - run: python -m demo.iot.mqtt_demo
+      - run: python -m demo.iot.mqtt_demo --forward-secrecy
 
   device-emulation:
     name: device emulation (C port on Cortex-M4/M3 under QEMU, live MQTT session)

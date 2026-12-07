@@ -70,6 +70,68 @@ signature     = sign(device_sk, hello[: up to and including tag], context = "pqc
 Message encryption: `AES-256-GCM(k_dir, nonce = 0x00000000 || counter(8), aad = header(18) || app_aad)`.
 The application `aad` should bind the routing context, for example the MQTT topic.
 
+## 4a. Forward-secret handshake (hello type 0x04, optional)
+
+The hello of section 3 is one-way: whoever later steals the server's KEM private key (and, with
+`auth = psk`, the device's PSK) can decrypt every recorded session. The forward-secret handshake adds
+an ephemeral KEM key pair on the device and one answer from the server, so recorded sessions stay
+confidential even if both long-term secrets leak later. It costs one round trip and about
+1.2 KB more in each direction (X-Wing). Devices and servers that do not use it are unaffected; a
+server accepts both kinds of hello unless configured with `require_forward_secrecy=True`.
+
+```
+hello_fs = 0x01 | 0x04 | nonce(8) | kem_scheme(1) | auth(1) | key_id(4) | t(8) | id_len(1) | device_id | eph_pk | enc | tag(16) | [signature]
+ack      = 0x01 | 0x05 | hello_id(8) | enc2 | tag2(16)
+```
+
+`eph_pk` is a fresh public key of the same KEM as the server key (`kem_scheme`), raw (no pqchannel
+header; X-Wing: 1216 bytes). The device keeps its private key only until the ack arrives.
+
+```
+prefix        = hello_fs[: up to and including eph_pk]
+enc, ctx1     = as in section 4, with this prefix (base mode or psk mode)
+k1            = ctx1.Export("pqchannel session up", 32)
+hello_id      = ctx1.Export("pqchannel session id", 8)
+tag           = AES-256-GCM(k1, nonce = 0, aad = prefix || enc, "")
+signature     = as in section 4 (over hello_fs[: up to and including tag])
+fs_psk        = ctx1.Export("pqchannel session fs psk", 32)
+
+enc2, ctx2    = HPKE.SetupPSKS(eph_pk, info = "pqchannel session fs v1\0" || hello_fs[: up to and including tag],
+                               psk = fs_psk, psk_id = "pqchannel session fs")          (server)
+k_up          = ctx2.Export("pqchannel session up",   32)
+k_down        = ctx2.Export("pqchannel session down", 32)
+session_id    = ctx2.Export("pqchannel session id", 8)
+tag2          = AES-256-GCM(k_down, nonce = 0, aad = ack[: up to and including enc2], "")
+```
+
+The server verifies the hello (tag, device authentication, freshness) exactly as for type 0x01
+**before** it encapsulates to `eph_pk`, then sends the ack on the device's down channel. The device
+accepts one ack: `hello_id` must match its pending hello and `tag2` must verify; then it deletes the
+ephemeral private key and `fs_psk`. Messages then use section 3's format with the keys and
+`session_id` from `ctx2`. The up counter starts at 1 (0 is unused) and the down counter at 1 (0 was
+`tag2`), as in the one-way session.
+
+Properties:
+* **Forward secrecy:** session keys depend on the ephemeral KEM, whose private key never leaves the
+  device and is deleted after the ack. A later leak of the server key and of the PSK gives `fs_psk`
+  but not the KEM shared secret of `enc2`.
+* **Server authentication is explicit:** only the holder of the server key can compute `fs_psk`, so
+  a valid `tag2` proves the server's key; the one-way session only proves it implicitly when the first
+  down message arrives.
+* **Device authentication** is unchanged (PSK in `ctx1` and/or the signature, both over a hello that
+  contains `eph_pk`, so an attacker cannot swap the ephemeral key).
+* **Replay:** a replayed `hello_fs` gives the attacker nothing (it cannot decapsulate `enc2`), and old
+  recorded messages do not match the new keys. The server still remembers `hello_id`s (LRU bounded by
+  `max_recent_hellos`, also without timestamps) so replays cannot fill a device's session quota.
+* **Cost:** the device additionally generates a key pair and decapsulates once (for X-Wing about the
+  cost of the encapsulation it already does). Server: one more encapsulation per hello.
+* `MLKEM1024-P384` server keys and classical-only keys behave as in section 4; a smaller ephemeral KEM
+  (ML-KEM-512 for LoRaWAN-size links) is future work.
+
+Design references: KEMTLS with pre-distributed keys (Schwabe, Stebila, Wiggers, "More efficient
+post-quantum KEMTLS with pre-distributed public keys", ESORICS 2021), PQNoise (Angel et al., CCS 2022),
+and the IETF drafts on authenticated KEM / PSK handshakes for constrained devices (EDHOC-PSK).
+
 ## 5. Counters, replay and freshness
 
 * Each direction has its own key and its own counter. The device starts `up` at 1 (0 is the hello
@@ -112,9 +174,10 @@ reference for ports (C, Java, Rust).
 
 ## 8. Limits
 
-* No forward secrecy against later theft of the server's KEM private key. Rotate it; devices can hold
-  the current and the next public key.
+* The one-way hello (type 0x01) has no forward secrecy against later theft of the server's KEM
+  private key: use the forward-secret handshake (section 4a) where a round trip is acceptable, and
+  rotate the server key either way (devices can hold the current and the next public key).
 * Only the payload is protected: topics, sizes and timing remain visible to the broker. Pad payloads
   if their size is sensitive.
-* Python today. Microcontrollers (ESP32, ARM Cortex-M) need a C implementation of the same wire
-  format on top of a vetted ML-KEM / X25519 / AES-GCM library; that is on the roadmap.
+* Server side in Python. Device side in Python and in C (`c/`, one-way hello only so far; the
+  forward-secret handshake is Python only).

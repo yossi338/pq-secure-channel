@@ -10,6 +10,10 @@ Other implementations (C for microcontrollers, Java, Rust, ...) should, for ever
 
 Run:  python scripts/gen_session_kat.py      (vectors are regenerated with fresh randomness;
 the committed file is the reference, do not regenerate it without a wire-format change)
+
+      python scripts/gen_session_kat.py --fs  writes tests/kat/pqchannel_session_fs_v1.json instead:
+      the forward-secret handshake (section 4a), with the device's ephemeral private key recorded so an
+      implementation can also check the ack (derive ctx2 from enc2 + eph_sk and fs_psk from ctx1).
 """
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ from pqchannel import kem, session, sign
 from pqchannel.envelope import suite_for
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "tests" / "kat" / "pqchannel_session_v1.json"
+OUT_FS = OUT.with_name("pqchannel_session_fs_v1.json")
 T = 1764950400  # fixed timestamp (2025-12-05T16:00:00Z); 0 is used in one vector (no clock)
 
 
@@ -74,6 +79,60 @@ def vector(name: str, mode: str, device_id: bytes, psk: bool, signed: bool, time
     }
 
 
+def vector_fs(name: str, mode: str, device_id: bytes, psk: bool, signed: bool, timestamp: int) -> dict:
+    server = kem.generate_keypair(mode=mode)
+    p = os.urandom(32) if psk else None
+    dk = sign.generate_keypair() if signed else None
+    hs, hello = session.DeviceHandshake.start(server.public_key, device_id, psk=p,
+                                              signing_key=dk.private_key if dk else None,
+                                              timestamp=timestamp if timestamp else False)
+    eph_sk = hs._eph_sk                    # recorded for the vector only; a device never exports it
+    srv = session.SessionServer(server.private_key, max_hello_age=None,
+                                device_psks={device_id: p} if p else None,
+                                device_keys={device_id: dk.public_key} if dk else None)
+    s = srv.accept(hello)
+    dev = hs.finish(s.ack)
+    msgs = []
+    for payload, aad in ((b'{"kwh": 12.7}', b"dev/" + device_id + b"/up"), (os.urandom(50), b"")):
+        m = dev.seal(payload, aad=aad)
+        msgs.append({"direction": "up", "counter": int.from_bytes(m[10:18], "big"), "aad": aad.hex(),
+                     "payload": payload.hex(), "message": m.hex()})
+        assert srv.open(m, aad=aad)[1] == payload
+    for payload, aad in ((b'{"interval": 60}', b"dev/" + device_id + b"/down"),):
+        m = s.seal(payload, aad=aad)
+        msgs.append({"direction": "down", "counter": int.from_bytes(m[10:18], "big"), "aad": aad.hex(),
+                     "payload": payload.hex(), "message": m.hex()})
+        assert dev.open(m, aad=aad) == payload
+    return {
+        "name": name, "kem_mode": mode, "kem_scheme": hello[10], "auth": "psk" if psk else "none",
+        "signed": signed, "timestamp": timestamp, "key_id": hello[12:16].hex(),
+        "server_sk": server.private_key.hex(), "server_pk": server.public_key.hex(),
+        "device_id": device_id.hex(), "psk": p.hex() if p else None,
+        "device_sign_pk": dk.public_key.hex() if dk else None,
+        "eph_sk": eph_sk.hex(), "hello_id": hs.hello_id.hex(), "hello": hello.hex(), "ack": s.ack.hex(),
+        "session_id": s.session_id.hex(), "messages": msgs,
+    }
+
+
+def main_fs() -> None:
+    vectors = [
+        vector_fs("x-wing, no device auth", "hybrid", b"meter-0042", False, False, T),
+        vector_fs("x-wing, psk", "hybrid", b"meter-0042", True, False, T),
+        vector_fs("x-wing, psk, no clock", "hybrid", b"sensor-7", True, False, 0),
+        vector_fs("x-wing, signed (ed25519+ml-dsa-65)", "hybrid", b"meter-0042", False, True, T),
+        vector_fs("ml-kem-768 only (pq), psk", "pq", b"meter-0042", True, False, T),
+    ]
+    OUT_FS.write_text(json.dumps({
+        "description": "Known-answer vectors for the pqchannel forward-secret session handshake "
+                       "(docs/PROTOCOL_SESSION.md section 4a). eph_sk is the device's ephemeral private key "
+                       "(raw), recorded only so the ack can be checked. All byte strings are hex.",
+        "info_prefix": session.INFO.hex(), "info_fs_prefix": session.INFO_FS.hex(),
+        "export_up": session.EXP_UP.hex(), "export_down": session.EXP_DOWN.hex(),
+        "export_session_id": session.EXP_SID.hex(), "export_fs_psk": session.EXP_FS_PSK.hex(),
+        "fs_psk_id": session.FS_PSK_ID.hex(), "vectors": vectors}, indent=1) + "\n")
+    print(f"wrote {len(vectors)} vectors to {OUT_FS}")
+
+
 def main() -> None:
     vectors = [
         vector("x-wing, no device auth", "hybrid", b"meter-0042", False, False, T),
@@ -93,4 +152,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main_fs() if "--fs" in sys.argv[1:] else main()

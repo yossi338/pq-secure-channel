@@ -33,6 +33,8 @@ DEV_SIGN = sign.generate_keypair()
 _dev, HELLO = session.DeviceSession.connect(SERVER.public_key, b"meter-1", psk=PSK)
 _dev2, HELLO_SIGNED = session.DeviceSession.connect(SERVER.public_key, b"meter-2", signing_key=DEV_SIGN.private_key)
 UP = _dev.seal(b'{"kwh": 12.7}', aad=b"t")
+_HS, HELLO_FS = session.DeviceHandshake.start(SERVER.public_key, b"meter-1", psk=PSK, timestamp=False)
+ACK = session.SessionServer(SERVER.private_key, device_psks={b"meter-1": PSK}, max_hello_age=None).accept(HELLO_FS).ack
 
 GW = ohttp.GatewayKey.generate(1)
 REQ = bhttp.Request("POST", "https", "api.example", "/v1/orders", [("content-type", "application/json")],
@@ -87,6 +89,22 @@ def test_session_message(data):
     srv.accept(HELLO)
     only_pqc_errors(srv.open, data, aad=b"t")
     only_pqc_errors(_dev.open, data, aad=b"t")
+
+
+@given(mutated(HELLO_FS))
+def test_session_forward_secret_hello(data):
+    srv = session.SessionServer(SERVER.private_key, device_psks={b"meter-1": PSK}, max_hello_age=None)
+    only_pqc_errors(srv.accept, data)
+
+
+@given(mutated(ACK))
+def test_session_ack(data):
+    hs = session.DeviceHandshake(_HS._scheme, _HS._eph_sk, _HS.hello_id, _HS._fs_psk, _HS._hello_to_tag)
+    try:
+        hs.finish(data)
+    except PQCError:
+        return
+    assert data == ACK      # only the genuine ack is accepted
 
 
 # ---- OHTTP / BHTTP (web) ---------------------------------------------------------------------------
