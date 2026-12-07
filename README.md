@@ -6,13 +6,13 @@
 
 [Hebrew / עברית](README.he.md) · [PQC-2 spec](docs/PROTOCOL_PQC2.md) · [IoT sessions](docs/PROTOCOL_SESSION.md) · [Key management / HSM](docs/KEY_MANAGEMENT.md) · [PQ TLS](docs/PQ_TLS.md) · [Architecture](docs/ARCHITECTURE.md) · [Slides](docs/architecture.html) · [Changelog](CHANGELOG.md)
 
-> ⚠️ **Status: proof of concept (v0.5).** All algorithms come from vetted implementations
+> ⚠️ **Status: proof of concept (v0.6).** All algorithms come from vetted implementations
 > (OpenSSL through [`cryptography`](https://cryptography.io); the JDK for the Java client) and are
 > checked against official test vectors in CI. Since v0.3 the hybrid KEMs, the envelope format and
 > the secure channel are **published standards** (X-Wing, HPKE RFC 9180, Oblivious HTTP RFC 9458,
 > Binary HTTP RFC 9292), verified for interoperability against an independent implementation. The
 > thin pqchannel profile on top (signed key bundle, replay/idempotency rules, client authentication)
-> and the compact IoT session protocol (new in v0.4/v0.5) have **not** had an external
+> and the compact IoT session protocol (new in v0.4 to v0.6) have **not** had an external
 > cryptographic review yet: see
 > [docs/reviews/EXTERNAL_REVIEW_SCOPE.md](docs/reviews/EXTERNAL_REVIEW_SCOPE.md). Do not use in
 > production before that.
