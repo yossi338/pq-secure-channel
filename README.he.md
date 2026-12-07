@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/yossi338/pq-secure-channel/actions/workflows/ci.yml/badge.svg)](https://github.com/yossi338/pq-secure-channel/actions/workflows/ci.yml)
 
-> ⚠️ **סטטוס: POC (גרסה 0.5).** כל האלגוריתמים מגיעים ממימושים מוכרים ונבדקים (OpenSSL דרך ספריית
+> ⚠️ **סטטוס: POC (גרסה 0.6.0).** כל האלגוריתמים מגיעים ממימושים מוכרים ונבדקים (OpenSSL דרך ספריית
 > `cryptography`, וה־JDK בלקוח ה־Java), ונבדקים ב־CI מול וקטורי בדיקה רשמיים. מגרסה 0.3 השילוב
 > ההיברידי, פורמט המעטפה וערוץ התקשורת הם **תקנים מפורסמים** (X-Wing, ‏HPKE ‏RFC 9180, ‏Oblivious HTTP
 > ‏RFC 9458, ‏Binary HTTP ‏RFC 9292), ונבדקה תאימות מול מימוש עצמאי. השכבה הדקה שלנו מעליהם (חבילת מפתחות

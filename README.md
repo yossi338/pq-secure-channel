@@ -6,7 +6,7 @@
 
 [Hebrew / עברית](README.he.md) · [PQC-2 spec](docs/PROTOCOL_PQC2.md) · [IoT sessions](docs/PROTOCOL_SESSION.md) · [Key management / HSM](docs/KEY_MANAGEMENT.md) · [PQ TLS](docs/PQ_TLS.md) · [Architecture](docs/ARCHITECTURE.md) · [Slides](docs/architecture.html) · [Changelog](CHANGELOG.md)
 
-> ⚠️ **Status: proof of concept (v0.5).** All algorithms come from vetted implementations
+> ⚠️ **Status: proof of concept (v0.6.0).** All algorithms come from vetted implementations
 > (OpenSSL through [`cryptography`](https://cryptography.io); the JDK for the Java client) and are
 > checked against official test vectors in CI. Since v0.3 the hybrid KEMs, the envelope format and
 > the secure channel are **published standards** (X-Wing, HPKE RFC 9180, Oblivious HTTP RFC 9458,
