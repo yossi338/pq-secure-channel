@@ -145,6 +145,17 @@ Linked library: **18 KB** of flash at `-Os` (X-Wing + ML-KEM-768), no static RAM
 roughly 32 KB of RAM or more fit; smaller ones can use the [edge box](docs/EDGE.md) instead. Not
 externally reviewed; no side-channel evaluation on real hardware yet.
 
+A second, independent device port lives in [`firmware/`](firmware/README.md). It shares ML-KEM
+(mlkem-native) with `c/` but uses Monocypher and mbedTLS for the rest, runs in CI on emulated Arm Cortex-M4 and M3 (QEMU), and
+passes the NIST ML-KEM, X-Wing and session vectors plus a live session from the emulated device through
+Mosquitto to the Python server. On Cortex-M4 its hello is about 3.8 M instructions with about 15 KB peak
+stack, each message about 17 k instructions, 26 KB flash in total. Two separately written implementations that
+agree byte for byte on the same vectors catch mistakes that one implementation tested against itself
+would miss.
+The firmware harness talks to a port through [`firmware/port/pqs.h`](firmware/port/pqs.h), so `c/` can
+later be run through the same emulator tests. Emulation counts instructions, not cycles or energy;
+real-board numbers are next.
+
 Envelopes are one-shot HPKE messages: they give confidentiality, integrity and sender binding via
 `aad`, but no per-session forward secrecy. Rotate the receiver's KEM key regularly, and put a counter
 or timestamp in `aad` when replay matters.

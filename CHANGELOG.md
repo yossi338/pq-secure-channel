@@ -9,10 +9,17 @@ public release on, every change lands as its own commit in a pull request, with 
 - **`pqchannel-c` on QEMU** (`c/qemu/`): the C tests (KAT + unit) run as bare-metal firmware on
   emulated Cortex-M4 and Cortex-M3, and a live session runs from the emulated device over UART and
   MQTT (Mosquitto) to the Python `SessionServer`, with a broker spy and an impostor test. New CI job.
-  Supersedes the separate reference port proposed in #4. A unit test assumed 64-bit `size_t`; its
+  Complements the independent port in `firmware/` (#4), which uses the same QEMU boards. A unit test assumed 64-bit `size_t`; its
   expectation for a `SIZE_MAX`-byte message is now platform-dependent (the library was correct).
 
 ## 0.6.0 - session hardening (first PyPI release)
+
+### Device emulation
+- `firmware/`: reference C port of the session's device side (X-Wing, HPKE mode_psk, AES-256-GCM,
+  replay window; no heap) with a harness that runs it on an emulated Cortex-M4 and M3 (QEMU):
+  NIST ML-KEM-768 keyGen, X-Wing and session KATs (50/50), instruction counts and stack per operation,
+  flash/RAM size, and a live session device -> Mosquitto -> Python `SessionServer` (+ impostor run).
+  Third-party sources fetched at pinned, commit-checked versions (`firmware/fetch_deps.sh`). New CI job.
 
 ### Security fixes in the IoT session (internal review findings; wire format changed)
 - **Session id squatting:** the session id in message headers is now derived from the key exchange
