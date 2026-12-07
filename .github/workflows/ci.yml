@@ -149,6 +149,25 @@ jobs:
       - name: Java client <-> Python gateway (live, with client authentication)
         run: scripts/interop_java.sh
 
+  pqchannel-c:
+    name: C device SDK (KATs, Python interop, sanitizers, Cortex-M4 build) + MCU benchmark smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" -r bench/requirements.txt
+      - name: build + C known-answer/unit tests + live interop with the Python SessionServer
+        run: make -C c test PYTHON=python
+      - name: AddressSanitizer + UndefinedBehaviorSanitizer
+        run: make -C c asan
+      - name: freestanding Cortex-M4 build (zig cc) and linked size with --gc-sections
+        run: make -C c cortex-m cortex-m-link PYTHON=python
+      - name: benchmark smoke run (Python + emulated Cortex-M4 / RV32, outputs cross-checked)
+        run: python bench/run_all.py --quick
+
   docker-compose-demo:
     runs-on: ubuntu-latest
     timeout-minutes: 15

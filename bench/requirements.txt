@@ -1,0 +1,9 @@
+# Benchmark-only dependencies (pip install -r bench/requirements.txt); the package itself needs only
+# cryptography. Pinned where the numbers depend on the tool.
+cryptography>=49          # what pqchannel uses (OpenSSL backend)
+unicorn==2.1.4            # CPU emulator for the Cortex-M4 / RV32 measurements
+ziglang==0.17.1           # zig cc (clang + ld.lld) cross-compiler for thumb / riscv32 freestanding
+pyelftools>=0.31          # ELF symbols / section sizes
+# optional: OHTTP gateway round trip (skipped without them)
+fastapi>=0.110
+httpx>=0.27

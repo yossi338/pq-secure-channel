@@ -29,6 +29,16 @@ public release on, every change lands as its own commit in a pull request, with 
   (hello is 4 bytes larger). Session KAT vectors regenerated (`hello_nonce`, `key_id`,
   `session_id` = derived). C ports must follow `docs/PROTOCOL_SESSION.md`.
 
+- **`pqchannel-c` (prototype)**: C99 device side of session v1 for microcontrollers (`c/`): connect
+  (X-Wing, ML-KEM-768, ML-KEM-1024, DHKEM-X25519; PSK device authentication), seal, open with replay
+  window; no heap or stdio; vendors mlkem-native v2.1.0 (portable C) and BearSSL (constant-time AES,
+  GHASH, SHA-256, X25519). Reproduces the session KATs byte for byte; new device KATs with a recorded
+  RNG stream (`c/tests/kat/device_hello_v1.json`); live interop tests against the Python
+  `SessionServer`; sanitizer build; freestanding Cortex-M4 build. Not externally reviewed.
+- **Benchmarks** (`bench/`): Python package costs, and the C SDK on emulated Cortex-M4 and RV32IMC
+  (Unicorn): exact instruction counts, peak stack, linked code size, with emulated outputs
+  cross-checked against host builds and the Python server. `python bench/run_all.py [--quick]`.
+- CI job `pqchannel-c`: C KATs + interop, ASan/UBSan, Cortex-M4 build, benchmark smoke run.
 - README: install from GitHub until the first PyPI release; CI badge; test count updated; the IoT
   session's missing forward secrecy against server-key theft is stated in Limitations (EN/HE).
 - Project metadata names "The pq-secure-channel authors" instead of an individual.
