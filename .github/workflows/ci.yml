@@ -91,6 +91,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[mqtt-demo]"
       - run: python -m demo.iot.mqtt_demo
+      - run: python -m demo.iot.mqtt_demo --forward-secrecy
 
   min-deps:
     name: tests with the minimum supported cryptography (49.0.0)

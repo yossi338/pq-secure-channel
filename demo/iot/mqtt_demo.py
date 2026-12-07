@@ -94,6 +94,8 @@ def get(inbox: queue.Queue, topic_suffix: str, timeout: float = 5) -> bytes:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--broker", help="host:port of an existing MQTT broker (default: start a local one)")
+    ap.add_argument("--forward-secrecy", action="store_true",
+                    help="start the session with the forward-secret handshake (one round trip, server sends an ack)")
     args = ap.parse_args()
     if args.broker:
         host, port = args.broker.rsplit(":", 1)[0], int(args.broker.rsplit(":", 1)[1])
@@ -118,11 +120,21 @@ def main() -> int:
     results = []
 
     # ---- 1. device starts a session --------------------------------------------------------------
-    dev, hello = session.DeviceSession.connect(server_keys.public_key, DEVICE_ID.encode(), psk=device_psk)
-    dev_mqtt.publish(hello_t, hello, qos=1)
-    s = server.accept(get(srv_inbox, "/hello"))
-    results.append(ok(s.authenticated and s.device_id == DEVICE_ID.encode(),
-                      "1. device authenticated, session established", f"hello = {len(hello)} B, once per session"))
+    if args.forward_secrecy:
+        hs, hello = session.DeviceHandshake.start(server_keys.public_key, DEVICE_ID.encode(), psk=device_psk)
+        dev_mqtt.publish(hello_t, hello, qos=1)
+        s = server.accept(get(srv_inbox, "/hello"))
+        srv_mqtt.publish(down, s.ack, qos=1)                     # the server's answer to the ephemeral key
+        dev = hs.finish(get(dev_inbox, "/down"))
+        results.append(ok(s.authenticated and s.device_id == DEVICE_ID.encode() and s.forward_secret,
+                          "1. device authenticated, forward-secret session established",
+                          f"hello = {len(hello)} B, ack = {len(s.ack)} B, once per session"))
+    else:
+        dev, hello = session.DeviceSession.connect(server_keys.public_key, DEVICE_ID.encode(), psk=device_psk)
+        dev_mqtt.publish(hello_t, hello, qos=1)
+        s = server.accept(get(srv_inbox, "/hello"))
+        results.append(ok(s.authenticated and s.device_id == DEVICE_ID.encode(),
+                          "1. device authenticated, session established", f"hello = {len(hello)} B, once per session"))
 
     # ---- 2. readings up, command down ------------------------------------------------------------
     readings = [{"customer": "Dana Levi", "kwh": 12.7, "seq": i} for i in range(3)]
