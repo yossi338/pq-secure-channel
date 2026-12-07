@@ -365,6 +365,20 @@ mqtt.publish("dev/meter-0042/down", s.seal(b'{"interval": 60}', aad=b"dev/meter-
 למימושים בשפות אחרות: `tests/kat/pqchannel_session_v1.json`. `python -m demo.iot.mqtt_demo` מריץ את כל זה מול broker אמיתי,
 עם "מרגל" שמאזין ל־`#`. מפרט ומגבלות (אנגלית): [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md).
 
+**סודיות קדימה (אופציונלי, סבב אחד נוסף):** ה־hello שלמעלה חד־כיווני. לכן מי שיגנוב בעתיד את מפתח השרת
+(ואת ה־PSK של המכשיר) יוכל לפענח סשנים מוקלטים. כשהערוץ מאפשר תשובה אחת מהשרת, אפשר לפתוח את הסשן עם מפתח זמני,
+ואז סשנים מוקלטים נשארים חסויים גם אם כל הסודות לטווח ארוך דולפים:
+
+```python
+hs, hello = session.DeviceHandshake.start(server_public_key, device_id=b"meter-0042", psk=device_psk)  # בערך 2.4KB
+s = server.accept(hello); mqtt.publish("dev/meter-0042/down", s.ack)        # השרת עונה, בערך 1.1KB
+dev = hs.finish(ack)                                                        # המכשיר; משם seal/open כרגיל
+```
+
+`SessionServer(..., require_forward_secrecy=True)` דוחה hello חד־כיווני. תכנון ותכונות (אנגלית):
+[docs/PROTOCOL_SESSION.md, סעיף 4a](docs/PROTOCOL_SESSION.md#4a-forward-secret-handshake-hello-type-0x04-optional).
+וקטורי בדיקה: `tests/kat/pqchannel_session_fs_v1.json`. בינתיים רק ב־Python (עוד לא ב־`pqchannel-c`).
+
 ### מיקרו־בקרים: `pqchannel-c` (אב טיפוס)
 
 [`c/`](c/README.md) הוא מימוש ב־C99 של **צד המכשיר** בסשן: התחברות עם X-Wing,‏ ML-KEM-768,‏ ML-KEM-1024 או X25519,
@@ -400,11 +414,11 @@ mqtt.publish("dev/meter-0042/down", s.seal(b'{"interval": 60}', aad=b"dev/meter-
 - **שילוב HSM הוא ממשק, לא שילוב שנבדק מול מוצר:** `--signer-cmd` עובד ונבדק מול חותם תוכנה; סקריפט
   ה־PKCS#11 בתיקייה `scripts/` הוא שלד שלא הורץ מול חומרה.
 - **סודיות קדימה לבקשות** תלויה באורך החיים של מפתח השער.
-- **סשנים ל־IoT הם חדשים (גרסאות 0.4 ו־0.5) ולא נסקרו.** לחיצת היד היא חד־כיוונית (המכשיר שולח hello אחד),
-  ולכן **אין סודיות קדימה מול גניבה עתידית של המפתח הפרטי של השרת**: מי שיגנוב אותו יוכל לפענח סשנים
-  מוקלטים שהשתמשו בו. מומלץ להחליף את מפתח השרת באופן קבוע ולשמור אותו ב־HSM או KMS. לחיצת יד דו־כיוונית
-  עם מפתחות זמניים בשני הצדדים נמצאת במפת הדרכים. פרטים (אנגלית): [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md#8-limits).
-- **סשנים ל־IoT:** צד השרת רק ב־Python. צד המכשיר קיים ב־Python וב־C (`c/`, אב טיפוס), ועדיין לא נמדד על לוח אמיתי.
+- **סשנים ל־IoT הם חדשים (גרסאות 0.4 עד 0.6) ולא נסקרו.** לחיצת היד הרגילה חד־כיוונית (המכשיר שולח hello אחד),
+  ולכן **אין בה סודיות קדימה מול גניבה עתידית של המפתח הפרטי של השרת**: מי שיגנוב אותו יוכל לפענח סשנים
+  מוקלטים שהשתמשו בו. מומלץ להחליף את מפתח השרת באופן קבוע ולשמור אותו ב־HSM או KMS, או להשתמש בלחיצת היד
+  עם סודיות קדימה (`DeviceHandshake`, סבב אחד נוסף, בינתיים רק ב־Python). פרטים (אנגלית): [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md#8-limits).
+- **סשנים ל־IoT:** צד השרת רק ב־Python. צד המכשיר קיים ב־Python וב־C (`c/`, אב טיפוס, רק hello חד־כיווני), ועדיין לא נמדד על לוח אמיתי.
 - **לקוחות:** ‏Python ו־Java. ב־.NET, ‏Node, ‏Go, ‏Swift ו־Kotlin אפשר להשתמש בכל ספריית OHTTP עם X-Wing ובפורמט החבילה
   הפשוט, אבל אין עדיין ספרייה מוכנה.
 - **ה־TLS עדיין חשוב:** ‏PQC-2 לא מחליף TLS היברידי פוסט־קוונטי.

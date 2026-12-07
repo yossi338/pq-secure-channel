@@ -6,6 +6,15 @@ public release on, every change lands as its own commit in a pull request, with 
 
 ## Unreleased
 
+- **Forward-secret session handshake (optional)** (`session.DeviceHandshake`, docs/PROTOCOL_SESSION.md
+  section 4a): the device adds an ephemeral KEM public key to the hello (type 0x04); the server answers
+  with an ack (type 0x05) that encapsulates to it under HPKE `mode_psk`, with a PSK only the holder of
+  the server key can derive. Session keys come from that second exchange, so recorded sessions stay
+  confidential even if the server key and the device PSK leak later; the ack also authenticates the
+  server explicitly. One round trip; X-Wing hello ~2.4 KB, ack ~1.1 KB. One-way hellos (type 0x01) and
+  their vectors are unchanged; `SessionServer(require_forward_secrecy=True)` refuses them. New vectors
+  `tests/kat/pqchannel_session_fs_v1.json` with a spec-only re-derivation test; fuzzing of the new hello
+  and the ack. Python only; not yet in `pqchannel-c`.
 - **`pqchannel-c` on QEMU** (`c/qemu/`): the C tests (KAT + unit) run as bare-metal firmware on
   emulated Cortex-M4 and Cortex-M3, and a live session runs from the emulated device over UART and
   MQTT (Mosquitto) to the Python `SessionServer`, with a broker spy and an impostor test. New CI job.

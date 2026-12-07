@@ -121,6 +121,21 @@ redelivery), tampering, device impersonation and hello replays are rejected; mod
 accepted. Known-answer vectors for ports to other languages: `tests/kat/pqchannel_session_v1.json`. `python -m demo.iot.mqtt_demo` runs it all against a real
 broker with a spy on `#`. Spec and limits: [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md).
 
+**Forward secrecy (optional, one round trip):** the hello above is one-way, so whoever later steals
+the server key (and the device PSK) can decrypt recorded sessions. Where the link allows one answer
+from the server, start the session with an ephemeral key instead; recorded sessions then stay
+confidential even if every long-term secret leaks:
+
+```python
+hs, hello = session.DeviceHandshake.start(server_public_key, device_id=b"meter-0042", psk=device_psk)  # ~2.4 KB
+s = server.accept(hello); mqtt.publish("dev/meter-0042/down", s.ack)        # server answers, ~1.1 KB
+dev = hs.finish(ack)                                                        # device; then seal/open as above
+```
+
+`SessionServer(..., require_forward_secrecy=True)` refuses one-way hellos. Design and properties:
+[docs/PROTOCOL_SESSION.md, section 4a](docs/PROTOCOL_SESSION.md#4a-forward-secret-handshake-hello-type-0x04-optional);
+vectors: `tests/kat/pqchannel_session_fs_v1.json`. Python only for now (not yet in `pqchannel-c`).
+
 ### Microcontrollers: `pqchannel-c` (prototype)
 
 [`c/`](c/README.md) is a C99 implementation of the **device side** of the session (connect with
@@ -419,12 +434,13 @@ docs/            PROTOCOL_PQC2.md, PROTOCOL_SESSION.md, KEY_MANAGEMENT.md, PQ_TL
   tested with a software helper; the PKCS#11 helper in `scripts/` is an outline that has not run
   against hardware.
 - **Request-side forward secrecy** depends on gateway key lifetime (see above).
-- **IoT sessions are new (v0.4/v0.5) and unreviewed.** The handshake is one-pass (the device sends one
-  hello), so there is **no forward secrecy against later theft of the server's KEM private key**:
-  whoever steals it can decrypt recorded sessions that used it. Rotate the server key and keep it in
-  an HSM / KMS; a two-pass handshake with ephemeral keys on both sides is on the roadmap. Details:
-  [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md#8-limits).
-- **IoT sessions:** Python only for now; microcontrollers need a C implementation (roadmap).
+- **IoT sessions are new (v0.4 to v0.6) and unreviewed.** The default handshake is one-pass (the
+  device sends one hello), so there is **no forward secrecy against later theft of the server's KEM
+  private key**: whoever steals it can decrypt recorded sessions that used it. Rotate the server key
+  and keep it in an HSM / KMS, or use the forward-secret handshake (`DeviceHandshake`, one round
+  trip, Python only so far). Details: [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md#8-limits).
+- **IoT sessions:** server side in Python; device side in Python and C (`c/`, prototype, one-way
+  hello only), not yet measured on a real board.
 - **Clients:** Python and Java. .NET, Node, Go, Swift and Kotlin can use any OHTTP + X-Wing HPKE
   library plus the small bundle format; no SDK yet.
 - **TLS still matters:** PQC-2 is not a replacement for hybrid PQ TLS.
