@@ -233,6 +233,9 @@ connect with `PQC_ERR_RNG`.
   4 KEMs x {no auth, PSK} x {timestamp, no clock}: messages both ways, tamper / wrong aad /
   replay rejected on both sides, 400 reordered / duplicated down messages and 300 up messages
   across the window, wrong / missing / unknown PSK, stale timestamp, modified hello, wrong server key.
+* [`qemu/`](qemu/README.md): the KAT and unit tests as bare-metal firmware on emulated Cortex-M4 and
+  Cortex-M3, and a live session from the emulated device over UART and MQTT to the Python server
+  (`make -C c/qemu all-checks`).
 
 ## Limitations
 

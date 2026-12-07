@@ -4,6 +4,14 @@ Development before the first public release (0.1 to 0.5) was squashed into a sin
 repository was published; the entries below record what each of those versions changed. From the
 public release on, every change lands as its own commit in a pull request, with CI.
 
+## Unreleased
+
+- **`pqchannel-c` on QEMU** (`c/qemu/`): the C tests (KAT + unit) run as bare-metal firmware on
+  emulated Cortex-M4 and Cortex-M3, and a live session runs from the emulated device over UART and
+  MQTT (Mosquitto) to the Python `SessionServer`, with a broker spy and an impostor test. New CI job.
+  Complements the independent port in `firmware/` (#4), which uses the same QEMU boards. A unit test assumed 64-bit `size_t`; its
+  expectation for a `SIZE_MAX`-byte message is now platform-dependent (the library was correct).
+
 ## 0.6.0 - session hardening (first PyPI release)
 
 ### Device emulation

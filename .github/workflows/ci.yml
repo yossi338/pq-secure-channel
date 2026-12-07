@@ -168,6 +168,20 @@ jobs:
       - name: benchmark smoke run (Python + emulated Cortex-M4 / RV32, outputs cross-checked)
         run: python bench/run_all.py --quick
 
+  pqchannel-c-qemu:
+    name: pqchannel-c on QEMU (Cortex-M4/M3 tests, live MQTT session, impostor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi qemu-system-arm mosquitto
+      - run: pip install -e ".[dev,mqtt-demo]"
+      - name: C tests on Cortex-M4 and Cortex-M3; live session on both; impostor rejected
+        run: make -C c/qemu all-checks PYTHON=python
+
   docker-compose-demo:
     runs-on: ubuntu-latest
     timeout-minutes: 15

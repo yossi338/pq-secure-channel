@@ -188,8 +188,16 @@ static void test_messages(void)
     CHECK_RC(pqc_session_seal(&s, pl, SIZE_MAX - 10, NULL, 0, out, sizeof out, &ol), PQC_ERR_ARG);
     CHECK(ol == 0);
     CHECK_RC(pqc_session_seal(&s, pl, SIZE_MAX - PQC_MESSAGE_OVERHEAD + 1, NULL, 0, out, sizeof out, &ol), PQC_ERR_ARG);
+    /* open of a SIZE_MAX-byte message: with 64-bit size_t the ciphertext exceeds the GCM limit
+       (MALFORMED); with 32-bit size_t it is exactly the longest message seal can produce, so the
+       answer is BUFFER with the needed size (found by running these tests on Cortex-M under QEMU) */
+#if SIZE_MAX > 0xFFFFFFFFu
     CHECK_RC(pqc_session_open(&s, msg, SIZE_MAX, NULL, 0, out, sizeof out, &ol), PQC_ERR_MALFORMED);
     CHECK(ol == 0);
+#else
+    CHECK_RC(pqc_session_open(&s, msg, SIZE_MAX, NULL, 0, out, sizeof out, &ol), PQC_ERR_BUFFER);
+    CHECK(ol == SIZE_MAX - PQC_MESSAGE_OVERHEAD);
+#endif
     CHECK_RC(pqc_session_seal(&s, pl, 10, NULL, 0, out, 44, &ol), PQC_OK);
     CHECK(ol == 44 && out[1] == 2 && out[17] == 1);
     memcpy(msg, out, ol);

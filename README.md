@@ -128,7 +128,9 @@ X-Wing / ML-KEM-768 / ML-KEM-1024 / X25519, PSK device authentication, seal, ope
 window) for Cortex-M, RISC-V and ESP32-class microcontrollers. No heap, no stdio; only `memcpy` /
 `memset`. It vendors [mlkem-native](https://github.com/pq-code-package/mlkem-native) (portable C)
 and BearSSL's constant-time AES / GHASH / SHA-256 / X25519. It reproduces the session KATs byte for
-byte and is tested live against the Python `SessionServer`. `make -C c test`.
+byte and is tested live against the Python `SessionServer`. `make -C c test`. The same tests also run
+as firmware on emulated Cortex-M4 / M3, plus a live MQTT session from the emulated device
+([c/qemu/](c/qemu/README.md)).
 
 Measured in an emulator ([bench/](bench/README.md); instruction counts are exact, times assume ~1.3
 cycles per instruction on a Cortex-M4 at 168 MHz):
