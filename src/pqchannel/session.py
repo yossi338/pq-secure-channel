@@ -97,7 +97,7 @@ from .envelope import suite_for
 from .errors import DecryptionError, InvalidKeyError, InvalidSignatureError, PQCError, ReplayError
 
 __all__ = ["DeviceSession", "DeviceHandshake", "ServerSession", "SessionServer", "MESSAGE_OVERHEAD",
-           "UnknownSessionError"]
+           "UnknownSessionError", "SessionLimitError"]
 
 VERSION = 0x01
 T_HELLO, T_UP, T_DOWN = 0x01, 0x02, 0x03
@@ -119,6 +119,11 @@ MESSAGE_OVERHEAD = _MSG_HDR.size + TAG_LEN  # 34 bytes
 WINDOW = 64
 MAX_COUNTER = (1 << 48) - 1
 _ZERO_NONCE = bytes(12)
+
+
+class SessionLimitError(PQCError):
+    """The server is full and this (unauthenticated) hello may not displace an existing session.
+    Retry later, or authenticate the device (PSK or signature)."""
 
 
 class UnknownSessionError(PQCError):
@@ -365,8 +370,12 @@ class SessionServer:
     lookup). ``require_device_auth=True`` (the default when either is given) rejects hellos that
     carry neither a valid PSK nor a valid signature from a known device.
     ``max_hello_age``: seconds; ``None`` also accepts hellos without a timestamp.
-    ``max_sessions_per_device``: one device (or all unauthenticated hellos together) cannot hold
-    more sessions than this; its oldest session is dropped instead of other devices' sessions.
+    ``max_sessions_per_device``: one device (each claimed id, for unauthenticated hellos) cannot
+    hold more sessions than this; its oldest session is dropped instead of other devices' sessions.
+    ``max_unauthenticated_sessions``: cap on all unauthenticated sessions together (default:
+    ``max_sessions``). When the server is full, an unauthenticated hello only ever displaces another
+    unauthenticated session, never an authenticated one; if there is none to displace it is refused
+    with ``SessionLimitError``.
     ``allow_classical``: accept an X25519-only server key (tests only; not post-quantum).
     ``require_forward_secrecy``: reject one-way hellos (type 0x01); accept only the forward-secret
     handshake (:class:`DeviceHandshake`), whose sessions carry an ``ack`` to send back.
@@ -382,7 +391,8 @@ class SessionServer:
                  device_psks: Mapping[bytes, bytes] | Callable[[bytes], bytes | None] | None = None,
                  max_sessions: int = 100_000, idle_timeout: float | None = 24 * 3600,
                  max_sessions_per_device: int | None = 8, max_recent_hellos: int = 1_000_000,
-                 allow_classical: bool = False, require_forward_secrecy: bool = False) -> None:
+                 allow_classical: bool = False, require_forward_secrecy: bool = False,
+                 max_unauthenticated_sessions: int | None = None) -> None:
         from .kem import public_key_from_private
         keys = [private_key] if isinstance(private_key, (bytes, bytearray, memoryview)) else list(private_key)
         if not keys:
@@ -401,10 +411,13 @@ class SessionServer:
         self.max_hello_age = max_hello_age
         self.max_sessions, self.idle_timeout = max_sessions, idle_timeout
         self.max_sessions_per_device = max_sessions_per_device
+        self.max_unauthenticated_sessions = max_sessions if max_unauthenticated_sessions is None \
+            else max_unauthenticated_sessions
         self.max_recent_hellos = max_recent_hellos
         self.require_forward_secrecy = require_forward_secrecy
         self._sessions: OrderedDict[bytes, ServerSession] = OrderedDict()
         self._by_device: dict[tuple[bool, bytes], OrderedDict[bytes, None]] = {}
+        self._unauth: OrderedDict[bytes, None] = OrderedDict()   # unauthenticated sessions, oldest first
         self._recent_hellos: OrderedDict[bytes, float] = OrderedDict()   # session id -> accepted at
         self._dummy_psk = os.urandom(32)
         self._dummy_sign_pub: bytes | None = None
@@ -505,7 +518,14 @@ class SessionServer:
             self._expire()
             if hello_id in self._recent_hellos or sid in self._sessions:
                 raise ReplayError("hello already accepted")
+            if not authenticated and not self._unauth and len(self._sessions) >= self.max_sessions:
+                # full of authenticated sessions: an unauthenticated hello must not displace them
+                raise SessionLimitError("server full")
+            if not authenticated and self.max_unauthenticated_sessions <= 0:
+                raise SessionLimitError("unauthenticated sessions are not accepted")
             self._sessions[sid] = s
+            if not authenticated:
+                self._unauth[sid] = None
             self._by_device.setdefault(bucket, OrderedDict())[sid] = None
             s._bucket = bucket
             # forward-secret hellos are remembered even without timestamps: a replay yields a new,
@@ -517,8 +537,12 @@ class SessionServer:
             mine = self._by_device[bucket]
             while self.max_sessions_per_device is not None and len(mine) > self.max_sessions_per_device:
                 self._remove(next(iter(mine)))
+            while len(self._unauth) > self.max_unauthenticated_sessions:
+                self._remove(next(iter(self._unauth)))
             while len(self._sessions) > self.max_sessions:
-                self._remove(next(iter(self._sessions)))
+                # prefer the oldest unauthenticated session; an authenticated one goes only when the
+                # new session is itself authenticated and no unauthenticated session is left
+                self._remove(next(iter(self._unauth)) if self._unauth else next(iter(self._sessions)))
         return s
 
     # -- messages ----------------------------------------------------------------------------------
@@ -549,6 +573,7 @@ class SessionServer:
         s = self._sessions.pop(sid, None)
         if s is None:
             return
+        self._unauth.pop(sid, None)
         mine = self._by_device.get(s._bucket)
         if mine is not None:
             mine.pop(sid, None)

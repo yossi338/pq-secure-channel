@@ -152,7 +152,10 @@ and the IETF drafts on authenticated KEM / PSK handshakes for constrained device
 `SessionServer` keeps up to `max_sessions` sessions (LRU) and drops sessions idle for `idle_timeout`.
 Each device holds at most `max_sessions_per_device` sessions (default 8; its own oldest is dropped
 first), so one device cannot evict the others. Authenticated and unauthenticated hellos are counted
-in separate buckets. Accepted session ids are remembered (bounded by `max_recent_hellos`) for
+in separate buckets. An unauthenticated device id is only a claim, so all unauthenticated sessions are
+also capped together (`max_unauthenticated_sessions`, default `max_sessions`) and, when the server is
+full, an unauthenticated hello only displaces another unauthenticated session: it never evicts an
+authenticated one, and is refused with `SessionLimitError` if no unauthenticated session is left. Accepted session ids are remembered (bounded by `max_recent_hellos`) for
 2 x `max_hello_age`, so a hello is accepted once.
 
 Every authentication failure of a hello (bad tag, unknown device, wrong PSK, bad or missing

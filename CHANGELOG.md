@@ -18,6 +18,13 @@ public release on, every change lands as its own commit in a pull request, with 
     bypass per-client path limits. Opt out with `require_client_auth=False` / `--allow-unsigned`.
   - `pqchannel serve` and `ohttp-serve` listen on 127.0.0.1 by default (was 0.0.0.0); pass
     `--host 0.0.0.0` to expose them. docker-compose updated.
+- **Session: unauthenticated hellos can no longer evict authenticated sessions** (security review,
+  medium). On a server that accepts unauthenticated hellos (`require_device_auth=False`), a flood of
+  hellos with ever-new claimed device ids used to push authenticated devices out of a full server
+  (oldest-first eviction). Now an unauthenticated hello only displaces another unauthenticated session,
+  and is refused with the new `SessionLimitError` when the server is full of authenticated ones. New
+  `max_unauthenticated_sessions` caps all unauthenticated sessions together (default `max_sessions`;
+  0 refuses them). Wire format unchanged.
 - **Forward-secret session handshake (optional)** (`session.DeviceHandshake`, docs/PROTOCOL_SESSION.md
   section 4a): the device adds an ephemeral KEM public key to the hello (type 0x04); the server answers
   with an ack (type 0x05) that encapsulates to it under HPKE `mode_psk`, with a PSK only the holder of
