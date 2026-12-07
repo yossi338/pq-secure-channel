@@ -43,9 +43,10 @@ def test_roundtrip_and_sizes(server_keys):
     assert dev.session_id == s.session_id != hs.hello_id
 
 
-@pytest.mark.parametrize("mode", ["hybrid", "pq"])
-def test_kem_modes(mode):
-    keys = kem.generate_keypair(mode=mode)
+@pytest.mark.parametrize("mode,param", [("hybrid", None), ("pq", None), ("hybrid", "ML-KEM-1024"),
+                                        ("pq", "ML-KEM-1024")])
+def test_kem_modes(mode, param):
+    keys = kem.generate_keypair(mode=mode, param=param)
     srv, hs, _, s = handshake(keys)
     dev = hs.finish(s.ack)
     assert srv.open(dev.seal(b"x"))[1] == b"x" and dev.open(s.seal(b"y")) == b"y"

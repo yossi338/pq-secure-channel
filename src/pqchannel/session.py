@@ -503,7 +503,7 @@ class SessionServer:
         bucket = (authenticated, device_id)
         with self._lock:
             self._expire()
-            if hello_id in self._recent_hellos or (not fs and sid in self._sessions):
+            if hello_id in self._recent_hellos or sid in self._sessions:
                 raise ReplayError("hello already accepted")
             self._sessions[sid] = s
             self._by_device.setdefault(bucket, OrderedDict())[sid] = None
