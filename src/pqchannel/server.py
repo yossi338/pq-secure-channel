@@ -19,6 +19,7 @@ upstream path/method allowlist, path normalisation, a forwarded-header policy an
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import http.cookiejar
 import json
 import logging
@@ -78,6 +79,38 @@ async def _read_limited(request: Request, limit: int) -> bytes:
         if len(buf) > limit:
             raise _TooLarge
     return bytes(buf)
+
+
+def parse_trusted_proxies(proxies) -> tuple:
+    """CIDRs / addresses of reverse proxies whose ``X-Forwarded-For`` may be believed."""
+    return tuple(ipaddress.ip_network(p, strict=False) for p in (proxies or ()))
+
+
+def client_ip(request: Request, trusted_proxies: tuple = ()) -> str:
+    """Address to rate-limit and log. The direct peer, unless it is a trusted proxy: then the
+    right-most ``X-Forwarded-For`` entry that is not itself a trusted proxy (entries further left were
+    written by the client and can be forged). Without ``trusted_proxies`` the header is ignored."""
+    peer = request.client.host if request.client else "unknown"
+    if not trusted_proxies:
+        return peer
+
+    def trusted(addr: str) -> bool:
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            return False
+        return any(ip in net for net in trusted_proxies)
+
+    if not trusted(peer):
+        return peer
+    hops = [h.strip() for v in request.headers.getlist("x-forwarded-for") for h in v.split(",")]
+    for hop in reversed(hops):
+        if not trusted(hop):
+            try:
+                return str(ipaddress.ip_address(hop))
+            except ValueError:
+                return peer        # garbage from the proxy chain: fall back to the proxy itself
+    return peer
 
 
 class RateLimiter:
@@ -170,7 +203,11 @@ def create_pqc_router(
     prefix: str = "/pqc/v1",
     max_message_bytes: int = DEFAULT_MAX_MESSAGE_BYTES,
     handshake_limiter: RateLimiter | None = None,
+    trusted_proxies=(),
 ) -> APIRouter:
+    """``trusted_proxies``: CIDRs of reverse proxies in front of the gateway; only then is
+    ``X-Forwarded-For`` used for the client address (rate limits, logs). Default: none."""
+    proxies = parse_trusted_proxies(trusted_proxies)
     store = store if store is not None else SessionStore()
     limiter = handshake_limiter if handshake_limiter is not None else RateLimiter()
     router = APIRouter(prefix=prefix)
@@ -183,7 +220,7 @@ def create_pqc_router(
 
     @router.post("/handshake")
     async def handshake(request: Request):
-        peer = request.client.host if request.client else "unknown"
+        peer = client_ip(request, proxies)
         if not limiter.allow(peer):
             return _error(429, "rate_limited", "too many handshakes")
         try:
@@ -210,7 +247,7 @@ def create_pqc_router(
 
     @router.post("/msg")
     async def message(request: Request):
-        peer = request.client.host if request.client else "unknown"
+        peer = client_ip(request, proxies)
         try:
             env = json.loads(await _read_limited(request, max_message_bytes))
         except _TooLarge:
@@ -364,6 +401,7 @@ def create_gateway_app(
     handshake_rate: float = 20.0,
     handshake_burst: int = 40,
     max_sessions: int = 10_000,
+    trusted_proxies=(),
 ) -> FastAPI:
     handler = ForwardingHandler(upstream_url=upstream_url, upstream_app=upstream_app,
                                 allowed_prefixes=allowed_prefixes, allowed_methods=allowed_methods,
@@ -377,7 +415,8 @@ def create_gateway_app(
     app = FastAPI(title="PQC-1 Gateway", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     router = create_pqc_router(
         identity, handler, store=SessionStore(ttl_seconds=session_ttl, max_sessions=max_sessions),
-        max_message_bytes=max_message_bytes, handshake_limiter=RateLimiter(handshake_rate, handshake_burst))
+        max_message_bytes=max_message_bytes, handshake_limiter=RateLimiter(handshake_rate, handshake_burst),
+        trusted_proxies=trusted_proxies)
     app.include_router(router)
 
     @app.get("/healthz")

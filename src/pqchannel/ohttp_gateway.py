@@ -41,6 +41,7 @@ from .ohttp import (MEDIA_BUNDLE, MEDIA_KEYS, MEDIA_REQUEST, MEDIA_RESPONSE, Gat
 from .pqc2 import (CLIENT_AUTH_CONTEXT, H_CLIENT_ID, H_CLIENT_SIG, H_REQUEST_ID, H_TIMESTAMP, PQ_HEADERS, PROFILE,
                    client_auth_message)
 from .server import (DEFAULT_MAX_MESSAGE_BYTES, DEFAULT_METHODS, ForwardingHandler, RateLimiter, _read_limited,
+                     client_ip, parse_trusted_proxies,
                      _TooLarge, normalize_path)
 
 log = logging.getLogger("pqchannel.ohttp_gateway")
@@ -135,22 +136,37 @@ def create_ohttp_router(
     handler: ForwardingHandler,
     *,
     clients: ClientRegistry | None = None,
-    require_client_auth: bool = False,
+    require_client_auth: bool | None = None,
     window: int = 60,
     replay: ReplayCache | None = None,
+    anon_replay: ReplayCache | None = None,
     max_message_bytes: int = DEFAULT_MAX_MESSAGE_BYTES,
     limiter: RateLimiter | None = None,
     prefix: str = "/pqc/v2",
     receipts=None,
     receipt_fail_open: bool = False,
+    trusted_proxies=(),
 ) -> APIRouter:
     """``receipts``: optional ``pqchannel.receipts.ReceiptLog``. When set, every request that reached the
     upstream and got a response is receipted and the inner response carries ``pq-receipt: <seq>:sha256:<hex>``
-    (see docs/RECEIPTS.md). ``None`` (default) leaves the gateway behaviour unchanged."""
+    (see docs/RECEIPTS.md). ``None`` (default) leaves the gateway behaviour unchanged.
+
+    ``require_client_auth``: default (``None``) is True when a non-empty client registry is given:
+    per-client path limits only mean something if unsigned requests cannot bypass them. Pass False
+    explicitly to also accept anonymous requests (they get the gateway-wide path limits only).
+    ``replay`` / ``anon_replay``: replay caches for authenticated and for anonymous requests. Entries
+    are added only after the timestamp, request id and client signature have been checked, and the two
+    are separate, so anonymous traffic cannot fill the cache that authenticated clients depend on.
+    ``trusted_proxies``: CIDRs of reverse proxies whose ``X-Forwarded-For`` is believed for the client
+    address (rate limit, logs). Default: none, the direct peer is used."""
+    if require_client_auth is None:
+        require_client_auth = bool(clients and clients.clients)
     if require_client_auth and not (clients and clients.clients):
         raise ConfigurationError("require_client_auth needs a non-empty client registry")
     clients = clients or ClientRegistry()
     replay = replay or ReplayCache(ttl=2 * window + 5)
+    anon_replay = anon_replay or ReplayCache(ttl=2 * window + 5)
+    proxies = parse_trusted_proxies(trusted_proxies)
     limiter = limiter or RateLimiter(200.0, 400)
     router = APIRouter()
 
@@ -189,7 +205,7 @@ def create_ohttp_router(
 
     @router.post(f"{prefix}/ohttp")
     async def ohttp(request: Request):
-        peer = request.client.host if request.client else "unknown"
+        peer = client_ip(request, proxies)
         if not limiter.allow(peer):
             return _problem(429, "about:blank", "rate limited")
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != MEDIA_REQUEST:
@@ -208,10 +224,6 @@ def create_ohttp_router(
         def reply(resp: BResponse) -> Response:
             return Response(rctx.encapsulate(resp.encode()), media_type=MEDIA_RESPONSE)
 
-        state = replay.add("enc:" + hashlib.sha256(rctx.enc).hexdigest())
-        if state != "ok":
-            log.warning("REPLAY BLOCKED (identical encapsulated request) from %s", peer)
-            return reply(_inner_error(409 if state == "seen" else 503, "replay_detected" if state == "seen" else "busy"))
         try:
             req = BRequest.decode(plain)
         except BHTTPError:
@@ -229,7 +241,15 @@ def create_ohttp_router(
         client_id, err = authenticate(req, rctx.enc)
         if err is not None:
             return reply(err)
-        state = replay.add(f"rid:{client_id or '-'}:{rid}")
+        # Replay state is written only now, after timestamp, request id and signature checks, and
+        # anonymous requests use their own cache: whoever merely knows the gateway key cannot fill
+        # the cache that authenticated clients need (it fails closed when full).
+        cache = replay if client_id is not None else anon_replay
+        state = cache.add("enc:" + hashlib.sha256(rctx.enc).hexdigest())
+        if state != "ok":
+            log.warning("REPLAY BLOCKED (identical encapsulated request) from %s", peer)
+            return reply(_inner_error(409 if state == "seen" else 503, "replay_detected" if state == "seen" else "busy"))
+        state = cache.add(f"rid:{client_id or '-'}:{rid}")
         if state != "ok":
             log.warning("DUPLICATE request id from %s (client %s) - not executed again", peer, client_id)
             return reply(_inner_error(409 if state == "seen" else 503,
@@ -269,7 +289,7 @@ def create_ohttp_gateway_app(
     upstream_app=None,
     *,
     clients: ClientRegistry | None = None,
-    require_client_auth: bool = False,
+    require_client_auth: bool | None = None,
     allowed_prefixes: tuple[str, ...] = ("/",),
     allowed_methods=DEFAULT_METHODS,
     max_message_bytes: int = DEFAULT_MAX_MESSAGE_BYTES,
@@ -277,6 +297,7 @@ def create_ohttp_gateway_app(
     rate: float = 200.0,
     receipts=None,
     receipt_fail_open: bool = False,
+    trusted_proxies=(),
 ) -> FastAPI:
     handler = ForwardingHandler(upstream_url=upstream_url, upstream_app=upstream_app,
                                 allowed_prefixes=allowed_prefixes, allowed_methods=allowed_methods,
@@ -291,7 +312,8 @@ def create_ohttp_gateway_app(
     app.include_router(create_ohttp_router(keys, handler, clients=clients, require_client_auth=require_client_auth,
                                            window=window, max_message_bytes=max_message_bytes,
                                            limiter=RateLimiter(rate, int(rate * 2)),
-                                           receipts=receipts, receipt_fail_open=receipt_fail_open))
+                                           receipts=receipts, receipt_fail_open=receipt_fail_open,
+                                           trusted_proxies=trusted_proxies))
 
     @app.get("/healthz")
     async def healthz():

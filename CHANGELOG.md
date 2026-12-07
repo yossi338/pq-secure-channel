@@ -6,6 +6,18 @@ public release on, every change lands as its own commit in a pull request, with 
 
 ## Unreleased
 
+- **OHTTP gateway hardening** (security review, three medium findings):
+  - Replay entries are written only after the timestamp, request id and client signature are checked,
+    and anonymous requests have their own cache (`anon_replay`). Before, anyone who knew the gateway
+    public key could fill the single fail-closed cache and block authenticated clients.
+  - `trusted_proxies` / `--trusted-proxy CIDR` (both gateways): behind a reverse proxy the rate limit
+    and logs use the right-most untrusted `X-Forwarded-For` hop instead of the proxy's address.
+    Without it the header is ignored, as before.
+  - With a client registry, client authentication is now **required by default**
+    (`require_client_auth=None` means "yes if clients are registered"), so unsigned requests cannot
+    bypass per-client path limits. Opt out with `require_client_auth=False` / `--allow-unsigned`.
+  - `pqchannel serve` and `ohttp-serve` listen on 127.0.0.1 by default (was 0.0.0.0); pass
+    `--host 0.0.0.0` to expose them. docker-compose updated.
 - **Session: unauthenticated hellos can no longer evict authenticated sessions** (security review,
   medium). On a server that accepts unauthenticated hellos (`require_device_auth=False`), a flood of
   hellos with ever-new claimed device ids used to push authenticated devices out of a full server

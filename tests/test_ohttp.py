@@ -316,7 +316,7 @@ def test_spoofed_identity_headers_are_stripped():
     async def _echo(r: FRequest):
         return dict(r.headers)
     e = Env()
-    e.app = create_ohttp_gateway_app(e.keys, upstream_app=echo, clients=e.reg)
+    e.app = create_ohttp_gateway_app(e.keys, upstream_app=echo, clients=e.reg, require_client_auth=False)
     e.http = TestClient(e.app)
     spoof = {"x-pqc-client-id": "admin", "x-forwarded-for": "1.2.3.4", "x-pqc-channel": "none"}
     seen = e.client().get("/api/echo", headers=spoof).json()
@@ -342,3 +342,80 @@ def test_well_known_keys_is_standard_list(env):
 
 def test_wrong_content_type_and_size(env):
     assert env.http.post("/pqc/v2/ohttp", content=b"x", headers={"content-type": "text/plain"}).status_code == 415
+
+
+# --------------------------------------------------------------------------- #
+# Security review fixes: replay cache, client auth default, trusted proxies
+# --------------------------------------------------------------------------- #
+def _router_env(anon_max=1_000_000, **kw):
+    from fastapi import FastAPI
+    from pqchannel.ohttp_gateway import ReplayCache, create_ohttp_router
+    from pqchannel.server import ForwardingHandler
+    e = Env()
+    e.replay, e.anon_replay = ReplayCache(), ReplayCache(max_entries=anon_max)
+    app = FastAPI()
+    app.include_router(create_ohttp_router(e.keys, ForwardingHandler(upstream_app=backend_app), clients=e.reg,
+                                           replay=e.replay, anon_replay=e.anon_replay, **kw))
+    e.http = TestClient(app)
+    return e
+
+
+def test_registry_makes_client_auth_required_by_default():
+    e = Env()
+    e.app = create_ohttp_gateway_app(e.keys, upstream_app=backend_app, clients=e.reg)
+    e.http = TestClient(e.app)
+    assert e.client().get("/api/accounts/1001").status_code == 401
+    ok = e.client(client_id="billing", client_key=e.client_key.private_key).get("/api/accounts/1001")
+    assert ok.status_code == 200
+
+
+def test_failed_client_auth_leaves_no_replay_state():
+    e = _router_env(require_client_auth=True)
+    wrong = sign.generate_keypair()
+    for _ in range(5):
+        r = e.client(client_id="billing", client_key=wrong.private_key).get("/api/accounts/1001")
+        assert r.status_code == 401
+    assert len(e.replay._d) == 0 and len(e.anon_replay._d) == 0
+
+
+def test_anonymous_traffic_cannot_fill_the_authenticated_replay_cache():
+    e = _router_env(anon_max=4, require_client_auth=False)
+    for _ in range(10):                          # anyone who knows the gateway key
+        e.client().get("/api/accounts/1001")
+    assert e.client().get("/api/accounts/1001").status_code == 503      # anonymous cache full: fail closed
+    ok = e.client(client_id="billing", client_key=e.client_key.private_key).get("/api/accounts/1001")
+    assert ok.status_code == 200                                        # authenticated clients unaffected
+
+
+def _req(peer, xff=None):
+    from starlette.requests import Request as SRequest
+    headers = [] if xff is None else [(b"x-forwarded-for", xff.encode())]
+    return SRequest({"type": "http", "client": (peer, 1234), "headers": headers})
+
+
+def test_client_ip_ignores_forwarded_for_without_trusted_proxies():
+    from pqchannel.server import client_ip
+    assert client_ip(_req("203.0.113.9", "1.2.3.4")) == "203.0.113.9"
+
+
+def test_client_ip_uses_rightmost_untrusted_hop_behind_trusted_proxy():
+    from pqchannel.server import client_ip, parse_trusted_proxies
+    t = parse_trusted_proxies(["10.0.0.0/8"])
+    assert client_ip(_req("10.0.0.5", "1.2.3.4"), t) == "1.2.3.4"
+    # a client that forges its own X-Forwarded-For cannot pick the address it is limited by
+    assert client_ip(_req("10.0.0.5", "6.6.6.6, 198.51.100.7, 10.0.0.9"), t) == "198.51.100.7"
+    assert client_ip(_req("203.0.113.9", "1.2.3.4"), t) == "203.0.113.9"      # not from the proxy
+    assert client_ip(_req("10.0.0.5", "not-an-ip"), t) == "10.0.0.5"
+
+
+def test_rate_limit_behind_proxy_is_per_client():
+    from pqchannel.server import RateLimiter
+    e = _router_env(require_client_auth=False, limiter=RateLimiter(0.001, 1), trusted_proxies=["127.0.0.0/8"])
+    e.http = TestClient(e.http.app, client=("127.0.0.1", 5000))
+    a = {"x-forwarded-for": "198.51.100.1"}
+    b = {"x-forwarded-for": "198.51.100.2"}
+
+    def post(h):
+        return e.http.post("/pqc/v2/ohttp", content=b"x", headers={"content-type": "message/ohttp-req", **h})
+    assert post(a).status_code != 429 and post(a).status_code == 429
+    assert post(b).status_code != 429            # another client behind the same proxy is not blocked

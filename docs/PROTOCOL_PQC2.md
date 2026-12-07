@@ -109,6 +109,16 @@ the public key registered for `pq-client-id` (`pqchannel clients-add`). Binding 
 signature to this one HPKE encapsulation: a captured signed plaintext cannot be re-sealed under a new
 encapsulation. On success the upstream receives `x-pqc-client-id` (client-supplied copies of
 `x-pqc-*` and `x-forwarded-*` are always dropped). Each client can be limited to path prefixes.
+When a client registry is configured, unsigned requests are refused by default (`401
+client_auth_required`), so they cannot bypass the per-client limits; `require_client_auth=False`
+(`--allow-unsigned`) accepts them with the gateway-wide limits only.
+
+Replay state (the request's `enc` and `pq-request-id`) is recorded only after the timestamp, the
+request id and the client signature have been checked, and anonymous requests use a separate cache.
+Both caches fail closed when full (`503 busy`), so anonymous traffic can at worst block other
+anonymous traffic, never authenticated clients. The client address used for rate limiting is the
+direct peer; `X-Forwarded-For` is believed only from configured `trusted_proxies`, and then only its
+right-most hop that is not itself a trusted proxy.
 
 ## 6. Key rotation
 
