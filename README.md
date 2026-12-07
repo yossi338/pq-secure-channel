@@ -135,8 +135,8 @@ cycles per instruction on a Cortex-M4 at 168 MHz):
 
 | Cortex-M4, `-O2` | instructions | ≈ time | peak stack |
 |---|---:|---:|---:|
-| connect, ML-KEM-768 | 1.08 M | ~8 ms | 17 KB |
-| connect, X-Wing (hybrid) | 4.46 M | ~35 ms | 17 KB |
+| connect, ML-KEM-768 | 1.14 M | ~9 ms | 17 KB |
+| connect, X-Wing (hybrid) | 4.52 M | ~35 ms | 17 KB |
 | seal / open, 64 B | ~50 k | <1 ms | 2.3 KB |
 
 Linked library: **18 KB** of flash at `-Os` (X-Wing + ML-KEM-768), no static RAM. Devices with

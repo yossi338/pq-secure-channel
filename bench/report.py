@@ -314,7 +314,7 @@ def pqchannel_section(m: dict, py: dict | None) -> list[str]:
                      + " | ".join(f"{g.get(k, z)['text']:,}" for k in LIB_GROUPS)
                      + f" | **{txt:,}** | {ro:,} | {ram:,} |")
     L += ["", "Static RAM the application provides: `pqc_session` 104 B per session, the hello buffer "
-          "(1,167 B for X-Wing with a 10-byte device id, 1,135 B for ML-KEM-768) and one message buffer "
+          "(1,171 B for X-Wing with a 10-byte device id, 1,139 B for ML-KEM-768) and one message buffer "
           "(payload + 34 B); plus the stack above. Merged string constants (~0.4-0.5 KB `.rodata` attributed "
           "to no single object, mostly the shim's op names) are not counted.", ""]
     # device session cost

@@ -205,10 +205,13 @@ def check_pqchannel(outs: dict[str, bytes]) -> dict:
         dev_id = bytes.fromhex(v["device_id"])
         psks = {dev_id: bytes.fromhex(v["psk"])} if use_psk else None
         server = session.SessionServer(bytes.fromhex(v["server_sk"]), device_psks=psks, max_hello_age=None,
-                                       require_device_auth=use_psk)
+                                       require_device_auth=use_psk,
+                                       allow_classical=v["kem_scheme"] == 0x04)   # X25519-only: tests only
         try:
             sessions[out_name] = (server, server.accept(hello))
             accepted[out_name] = True
+            if (v["psk"] is not None) == use_psk and "session_id" in v:   # derived session id (v0.6.0)
+                kat_ok[out_name + "_session_id"] = sessions[out_name][1].session_id == bytes.fromhex(v["session_id"])
         except Exception as e:  # noqa: BLE001
             accepted[out_name] = f"rejected: {e}"
     seal_ok = {}

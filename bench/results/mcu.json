@@ -4,7 +4,7 @@
     "host_cc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
     "unicorn": "2.1.4",
     "python": "3.13.18",
-    "host_cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "host_cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "machine": "x86_64",
     "m4_time_estimate": "instructions x 1.3 cycles/instruction (assumed), at 64 MHz / 168 MHz"
   },
@@ -18,22 +18,22 @@
         "ops_ok": true,
         "timing": {
           "nop_1000": {
-            "median_ns": 42,
-            "p95_ns": 43,
+            "median_ns": 51,
+            "p95_ns": 60,
             "samples": 4096,
             "batch": 512,
             "iters": 2097152
           },
           "stack_4096": {
-            "median_ns": 1034,
-            "p95_ns": 1177,
+            "median_ns": 1253,
+            "p95_ns": 1417,
             "samples": 4096,
-            "batch": 32,
-            "iters": 131072
+            "batch": 16,
+            "iters": 65536
           },
           "mix64": {
-            "median_ns": 7525,
-            "p95_ns": 7710,
+            "median_ns": 9430,
+            "p95_ns": 13475,
             "samples": 4096,
             "batch": 4,
             "iters": 16384
@@ -104,8 +104,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.05,
-          "emulate_s": 0.02,
+          "build_s": 0.07,
+          "emulate_s": 0.03,
           "ops": [
             {
               "op": "nop_1000",
@@ -257,8 +257,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.06,
-          "emulate_s": 0.02,
+          "build_s": 0.07,
+          "emulate_s": 0.03,
           "ops": [
             {
               "op": "nop_1000",
@@ -382,8 +382,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.05,
-          "emulate_s": 0.02,
+          "build_s": 0.06,
+          "emulate_s": 0.03,
           "ops": [
             {
               "op": "nop_1000",
@@ -516,8 +516,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.06,
-          "emulate_s": 0.02,
+          "build_s": 0.07,
+          "emulate_s": 0.03,
           "ops": [
             {
               "op": "nop_1000",
@@ -574,22 +574,22 @@
         "ops_ok": true,
         "timing": {
           "keypair": {
-            "median_ns": 24707,
-            "p95_ns": 26507,
+            "median_ns": 24734,
+            "p95_ns": 30996,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
           },
           "encaps": {
-            "median_ns": 28195,
-            "p95_ns": 29890,
+            "median_ns": 27990,
+            "p95_ns": 40462,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
           },
           "decaps": {
-            "median_ns": 37336,
-            "p95_ns": 49296,
+            "median_ns": 39000,
+            "p95_ns": 53227,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
@@ -726,8 +726,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.08,
-          "emulate_s": 0.16,
+          "build_s": 0.1,
+          "emulate_s": 0.13,
           "ops": [
             {
               "op": "keypair",
@@ -930,8 +930,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.08,
-          "emulate_s": 0.21,
+          "build_s": 0.12,
+          "emulate_s": 0.17,
           "ops": [
             {
               "op": "keypair",
@@ -1099,8 +1099,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.07,
-          "emulate_s": 0.22,
+          "build_s": 0.09,
+          "emulate_s": 0.17,
           "ops": [
             {
               "op": "keypair",
@@ -1284,8 +1284,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.08,
-          "emulate_s": 0.24,
+          "build_s": 0.09,
+          "emulate_s": 0.25,
           "ops": [
             {
               "op": "keypair",
@@ -1327,22 +1327,22 @@
         "ops_ok": true,
         "timing": {
           "keypair": {
-            "median_ns": 23940,
-            "p95_ns": 24466,
+            "median_ns": 28377,
+            "p95_ns": 40642,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
           },
           "encaps": {
-            "median_ns": 27545,
-            "p95_ns": 32166,
+            "median_ns": 32432,
+            "p95_ns": 41532,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
           },
           "decaps": {
-            "median_ns": 36108,
-            "p95_ns": 49410,
+            "median_ns": 42568,
+            "p95_ns": 54819,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
@@ -1479,8 +1479,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.07,
-          "emulate_s": 0.16,
+          "build_s": 0.1,
+          "emulate_s": 0.13,
           "ops": [
             {
               "op": "keypair",
@@ -1683,8 +1683,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.08,
-          "emulate_s": 0.21,
+          "build_s": 0.09,
+          "emulate_s": 0.2,
           "ops": [
             {
               "op": "keypair",
@@ -1852,8 +1852,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.06,
-          "emulate_s": 0.27,
+          "build_s": 0.09,
+          "emulate_s": 0.16,
           "ops": [
             {
               "op": "keypair",
@@ -2037,8 +2037,8 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.06,
-          "emulate_s": 0.22,
+          "build_s": 0.09,
+          "emulate_s": 0.17,
           "ops": [
             {
               "op": "keypair",
@@ -2080,106 +2080,106 @@
         "ops_ok": true,
         "timing": {
           "connect_xwing_none": {
-            "median_ns": 259316,
-            "p95_ns": 290438,
-            "samples": 751,
+            "median_ns": 334091,
+            "p95_ns": 516809,
+            "samples": 552,
             "batch": 1,
-            "iters": 751
+            "iters": 552
           },
           "connect_mlkem768_none": {
-            "median_ns": 45436,
-            "p95_ns": 59362,
-            "samples": 4096,
+            "median_ns": 80067,
+            "p95_ns": 117285,
+            "samples": 2459,
             "batch": 1,
-            "iters": 4096
+            "iters": 2459
           },
           "connect_mlkem768_psk": {
-            "median_ns": 45481,
-            "p95_ns": 59619,
-            "samples": 4096,
+            "median_ns": 59951,
+            "p95_ns": 82048,
+            "samples": 3100,
             "batch": 1,
-            "iters": 4096
+            "iters": 3100
           },
           "connect_mlkem1024_psk": {
-            "median_ns": 61399,
-            "p95_ns": 75639,
-            "samples": 3174,
+            "median_ns": 80239,
+            "p95_ns": 131027,
+            "samples": 2100,
             "batch": 1,
-            "iters": 3174
+            "iters": 2100
           },
           "connect_x25519_none": {
-            "median_ns": 225913,
-            "p95_ns": 248561,
-            "samples": 861,
+            "median_ns": 277083,
+            "p95_ns": 313144,
+            "samples": 643,
             "batch": 1,
-            "iters": 861
+            "iters": 643
           },
           "connect_xwing_psk": {
-            "median_ns": 259812,
-            "p95_ns": 302130,
-            "samples": 642,
+            "median_ns": 325591,
+            "p95_ns": 428407,
+            "samples": 573,
             "batch": 1,
-            "iters": 642
+            "iters": 573
           },
           "seal_16": {
-            "median_ns": 2704,
-            "p95_ns": 4406,
+            "median_ns": 3717,
+            "p95_ns": 5398,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "seal_64": {
-            "median_ns": 3485,
-            "p95_ns": 4319,
-            "samples": 4096,
-            "batch": 8,
-            "iters": 32768
-          },
-          "seal_256": {
-            "median_ns": 7369,
-            "p95_ns": 8712,
+            "median_ns": 5951,
+            "p95_ns": 7483,
             "samples": 4096,
             "batch": 4,
             "iters": 16384
           },
+          "seal_256": {
+            "median_ns": 7190,
+            "p95_ns": 12108,
+            "samples": 4096,
+            "batch": 2,
+            "iters": 8192
+          },
           "seal_1024": {
-            "median_ns": 22842,
-            "p95_ns": 26416,
+            "median_ns": 21421,
+            "p95_ns": 25435,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
           },
           "session_restore": {
             "median_ns": 1,
-            "p95_ns": 1,
+            "p95_ns": 2,
             "samples": 4096,
             "batch": 16384,
             "iters": 67108864
           },
           "open_16": {
-            "median_ns": 2703,
-            "p95_ns": 3318,
+            "median_ns": 3204,
+            "p95_ns": 3844,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "open_64": {
-            "median_ns": 3496,
-            "p95_ns": 4278,
+            "median_ns": 4155,
+            "p95_ns": 5573,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "open_256": {
-            "median_ns": 7389,
-            "p95_ns": 9660,
+            "median_ns": 8778,
+            "p95_ns": 11700,
             "samples": 4096,
             "batch": 4,
             "iters": 16384
           },
           "open_1024": {
-            "median_ns": 22858,
-            "p95_ns": 26520,
+            "median_ns": 27231,
+            "p95_ns": 39301,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
@@ -2200,10 +2200,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 49886,
-              "rodata": 9211,
+              "text": 49966,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14488
+              "bss": 14512
             },
             "by_group": {
               "bearssl": {
@@ -2225,8 +2225,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 6088,
-                "rodata": 183,
+                "text": 6168,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -2240,7 +2240,7 @@
                 "text": 1640,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               }
             },
             "largest_functions": [
@@ -2298,7 +2298,7 @@
               },
               {
                 "name": "pqc_session_connect",
-                "bytes": 648
+                "bytes": 712
               },
               {
                 "name": "pqc_session_open",
@@ -2331,8 +2331,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2472,
-                "rodata": 480,
+                "text": 2552,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -2424,7 +2424,7 @@
                 "text": 1640,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               },
               "runtime:runtime.o": {
                 "text": 2034,
@@ -2436,89 +2436,89 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.34,
-          "emulate_s": 1.0,
+          "build_s": 0.54,
+          "emulate_s": 0.73,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 4456529,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6349,
+              "instructions": 4522773,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6464,
               "rough_estimate": {
-                "cycles": 5793488,
-                "ms_at_64MHz": 90.52,
-                "ms_at_168MHz": 34.49
+                "cycles": 5879605,
+                "ms_at_64MHz": 91.87,
+                "ms_at_168MHz": 35.0
               }
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1078195,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6445,
+              "instructions": 1141963,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6557,
               "rough_estimate": {
-                "cycles": 1401654,
-                "ms_at_64MHz": 21.9,
-                "ms_at_168MHz": 8.34
+                "cycles": 1484552,
+                "ms_at_64MHz": 23.2,
+                "ms_at_168MHz": 8.84
               }
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1078443,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6449,
+              "instructions": 1142211,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6561,
               "rough_estimate": {
-                "cycles": 1401976,
-                "ms_at_64MHz": 21.91,
-                "ms_at_168MHz": 8.35
+                "cycles": 1484874,
+                "ms_at_64MHz": 23.2,
+                "ms_at_168MHz": 8.84
               }
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 1567809,
-              "stack_bytes": 23768,
-              "it_conditional_instructions": 10782,
+              "instructions": 1647105,
+              "stack_bytes": 23928,
+              "it_conditional_instructions": 10912,
               "rough_estimate": {
-                "cycles": 2038152,
-                "ms_at_64MHz": 31.85,
-                "ms_at_168MHz": 12.13
+                "cycles": 2141236,
+                "ms_at_64MHz": 33.46,
+                "ms_at_168MHz": 12.75
               }
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 3558295,
-              "stack_bytes": 2464,
-              "it_conditional_instructions": 704,
+              "instructions": 3574314,
+              "stack_bytes": 2640,
+              "it_conditional_instructions": 761,
               "rough_estimate": {
-                "cycles": 4625784,
-                "ms_at_64MHz": 72.28,
-                "ms_at_168MHz": 27.53
+                "cycles": 4646608,
+                "ms_at_64MHz": 72.6,
+                "ms_at_168MHz": 27.66
               }
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 4456675,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6333,
+              "instructions": 4522919,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6448,
               "rough_estimate": {
-                "cycles": 5793678,
-                "ms_at_64MHz": 90.53,
-                "ms_at_168MHz": 34.49
+                "cycles": 5879795,
+                "ms_at_64MHz": 91.87,
+                "ms_at_168MHz": 35.0
               }
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 35908,
+              "instructions": 35910,
               "stack_bytes": 2248,
               "it_conditional_instructions": 136,
               "rough_estimate": {
-                "cycles": 46680,
+                "cycles": 46683,
                 "ms_at_64MHz": 0.73,
                 "ms_at_168MHz": 0.28
               }
@@ -2526,11 +2526,11 @@
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 45684,
+              "instructions": 45686,
               "stack_bytes": 2248,
               "it_conditional_instructions": 139,
               "rough_estimate": {
-                "cycles": 59389,
+                "cycles": 59392,
                 "ms_at_64MHz": 0.93,
                 "ms_at_168MHz": 0.35
               }
@@ -2538,11 +2538,11 @@
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 96234,
+              "instructions": 96236,
               "stack_bytes": 2248,
               "it_conditional_instructions": 151,
               "rough_estimate": {
-                "cycles": 125104,
+                "cycles": 125107,
                 "ms_at_64MHz": 1.95,
                 "ms_at_168MHz": 0.74
               }
@@ -2550,11 +2550,11 @@
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 298434,
+              "instructions": 298436,
               "stack_bytes": 2248,
               "it_conditional_instructions": 199,
               "rough_estimate": {
-                "cycles": 387964,
+                "cycles": 387967,
                 "ms_at_64MHz": 6.06,
                 "ms_at_168MHz": 2.31
               }
@@ -2625,22 +2625,22 @@
               {
                 "function": "f255_mul",
                 "instructions": 1621140,
-                "share": 0.364
+                "share": 0.358
               },
               {
                 "function": "f255_square",
                 "instructions": 1279096,
-                "share": 0.287
+                "share": 0.283
               },
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 560655,
-                "share": 0.126
+                "share": 0.124
               },
               {
                 "function": "api_mul",
                 "instructions": 459198,
-                "share": 0.103
+                "share": 0.102
               },
               {
                 "function": "pqc_mlk768_enc_derand",
@@ -2649,17 +2649,17 @@
               },
               {
                 "function": "br_sha2small_round",
-                "instructions": 83664,
-                "share": 0.019
+                "instructions": 139440,
+                "share": 0.031
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 82626,
+                "instructions": 83754,
                 "share": 0.019
               },
               {
                 "function": "memset",
-                "instructions": 48757,
+                "instructions": 49818,
                 "share": 0.011
               }
             ],
@@ -2667,157 +2667,157 @@
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 548196,
-                "share": 0.508
+                "share": 0.48
               },
               {
                 "function": "pqc_mlk768_enc_derand",
                 "instructions": 158171,
-                "share": 0.147
+                "share": 0.139
               },
               {
                 "function": "br_sha2small_round",
-                "instructions": 83664,
-                "share": 0.078
+                "instructions": 137116,
+                "share": 0.12
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 80370,
-                "share": 0.075
+                "instructions": 81498,
+                "share": 0.071
               },
               {
                 "function": "memset",
-                "instructions": 47694,
-                "share": 0.044
+                "instructions": 48707,
+                "share": 0.043
               },
               {
                 "function": "pqc_mlk_poly_rej_uniform",
                 "instructions": 37711,
-                "share": 0.035
+                "share": 0.033
+              },
+              {
+                "function": "memcpy",
+                "instructions": 22030,
+                "share": 0.019
               },
               {
                 "function": "pqc_mlk768_polyvec_basemul_acc_montgomery_cached",
                 "instructions": 20020,
-                "share": 0.019
-              },
-              {
-                "function": "pqc_mlk768_polyvec_reduce",
-                "instructions": 20006,
-                "share": 0.019
+                "share": 0.018
               }
             ],
             "connect_mlkem768_psk": [
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 548196,
-                "share": 0.508
+                "share": 0.48
               },
               {
                 "function": "pqc_mlk768_enc_derand",
                 "instructions": 158171,
-                "share": 0.147
+                "share": 0.138
               },
               {
                 "function": "br_sha2small_round",
-                "instructions": 83664,
-                "share": 0.078
+                "instructions": 137116,
+                "share": 0.12
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 80370,
-                "share": 0.075
+                "instructions": 81498,
+                "share": 0.071
               },
               {
                 "function": "memset",
-                "instructions": 47619,
-                "share": 0.044
+                "instructions": 48632,
+                "share": 0.043
               },
               {
                 "function": "pqc_mlk_poly_rej_uniform",
                 "instructions": 37711,
-                "share": 0.035
+                "share": 0.033
+              },
+              {
+                "function": "memcpy",
+                "instructions": 22280,
+                "share": 0.02
               },
               {
                 "function": "pqc_mlk768_polyvec_basemul_acc_montgomery_cached",
                 "instructions": 20020,
-                "share": 0.019
-              },
-              {
-                "function": "pqc_mlk768_polyvec_reduce",
-                "instructions": 20006,
-                "share": 0.019
+                "share": 0.018
               }
             ],
             "connect_mlkem1024_psk": [
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 872130,
-                "share": 0.556
+                "share": 0.529
               },
               {
                 "function": "pqc_mlk1024_enc_derand",
                 "instructions": 204508,
-                "share": 0.13
-              },
-              {
-                "function": "br_ghash_ctmul32",
-                "instructions": 114210,
-                "share": 0.073
+                "share": 0.124
               },
               {
                 "function": "br_sha2small_round",
-                "instructions": 83664,
-                "share": 0.053
+                "instructions": 151060,
+                "share": 0.092
+              },
+              {
+                "function": "br_ghash_ctmul32",
+                "instructions": 115338,
+                "share": 0.07
               },
               {
                 "function": "memset",
-                "instructions": 66590,
-                "share": 0.042
+                "instructions": 67603,
+                "share": 0.041
               },
               {
                 "function": "pqc_mlk_poly_rej_uniform",
                 "instructions": 65762,
-                "share": 0.042
+                "share": 0.04
               },
               {
                 "function": "pqc_mlk1024_polyvec_basemul_acc_montgomery_cached",
                 "instructions": 35880,
-                "share": 0.023
+                "share": 0.022
               },
               {
                 "function": "pqc_mlk1024_polyvec_reduce",
                 "instructions": 26672,
-                "share": 0.017
+                "share": 0.016
               }
             ],
             "connect_x25519_none": [
               {
                 "function": "f255_mul",
                 "instructions": 1621140,
-                "share": 0.456
+                "share": 0.454
               },
               {
                 "function": "f255_square",
                 "instructions": 1279096,
-                "share": 0.359
+                "share": 0.358
               },
               {
                 "function": "api_mul",
                 "instructions": 459198,
-                "share": 0.129
+                "share": 0.128
               },
               {
                 "function": "br_sha2small_round",
-                "instructions": 123172,
-                "share": 0.035
+                "instructions": 134792,
+                "share": 0.038
               },
               {
                 "function": "memcpy",
-                "instructions": 18439,
-                "share": 0.005
+                "instructions": 20293,
+                "share": 0.006
               },
               {
                 "function": "memset",
-                "instructions": 11407,
+                "instructions": 12396,
                 "share": 0.003
               },
               {
@@ -2835,22 +2835,22 @@
               {
                 "function": "f255_mul",
                 "instructions": 1621140,
-                "share": 0.364
+                "share": 0.358
               },
               {
                 "function": "f255_square",
                 "instructions": 1279096,
-                "share": 0.287
+                "share": 0.283
               },
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 560655,
-                "share": 0.126
+                "share": 0.124
               },
               {
                 "function": "api_mul",
                 "instructions": 459198,
-                "share": 0.103
+                "share": 0.102
               },
               {
                 "function": "pqc_mlk768_enc_derand",
@@ -2859,17 +2859,17 @@
               },
               {
                 "function": "br_sha2small_round",
-                "instructions": 83664,
-                "share": 0.019
+                "instructions": 139440,
+                "share": 0.031
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 82626,
+                "instructions": 83754,
                 "share": 0.019
               },
               {
                 "function": "memset",
-                "instructions": 48682,
+                "instructions": 49743,
                 "share": 0.011
               }
             ],
@@ -3037,7 +3037,7 @@
               },
               {
                 "function": "pqc_session_seal",
-                "instructions": 3423,
+                "instructions": 3425,
                 "share": 0.011
               }
             ],
@@ -3238,23 +3238,23 @@
               },
               {
                 "op": "connect_mlkem768_none",
-                "block_count": 1078195,
-                "code_hook_count": 1076486,
-                "it_conditional": 6445,
+                "block_count": 1141963,
+                "code_hook_count": 1140152,
+                "it_conditional": 6557,
                 "ok": true
               },
               {
                 "op": "connect_mlkem768_psk",
-                "block_count": 1078443,
-                "code_hook_count": 1076732,
-                "it_conditional": 6449,
+                "block_count": 1142211,
+                "code_hook_count": 1140398,
+                "it_conditional": 6561,
                 "ok": true
               },
               {
                 "op": "connect_mlkem1024_psk",
-                "block_count": 1567809,
-                "code_hook_count": 1565349,
-                "it_conditional": 10782,
+                "block_count": 1647105,
+                "code_hook_count": 1644525,
+                "it_conditional": 10912,
                 "ok": true
               },
               {
@@ -3274,29 +3274,29 @@
               },
               {
                 "op": "seal_16",
-                "block_count": 35908,
-                "code_hook_count": 35827,
+                "block_count": 35910,
+                "code_hook_count": 35829,
                 "it_conditional": 136,
                 "ok": true
               },
               {
                 "op": "seal_64",
-                "block_count": 45684,
-                "code_hook_count": 45601,
+                "block_count": 45686,
+                "code_hook_count": 45603,
                 "it_conditional": 139,
                 "ok": true
               },
               {
                 "op": "seal_256",
-                "block_count": 96234,
-                "code_hook_count": 96139,
+                "block_count": 96236,
+                "code_hook_count": 96141,
                 "it_conditional": 151,
                 "ok": true
               },
               {
                 "op": "seal_1024",
-                "block_count": 298434,
-                "code_hook_count": 298291,
+                "block_count": 298436,
+                "code_hook_count": 298293,
                 "it_conditional": 199,
                 "ok": true
               },
@@ -3352,10 +3352,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 21594,
-              "rodata": 9211,
+              "text": 21682,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14488
+              "bss": 14512
             },
             "by_group": {
               "bearssl": {
@@ -3377,8 +3377,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 4104,
-                "rodata": 183,
+                "text": 4192,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -3392,7 +3392,7 @@
                 "text": 1498,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               }
             },
             "largest_functions": [
@@ -3429,16 +3429,16 @@
                 "bytes": 824
               },
               {
+                "name": "pqc_session_connect",
+                "bytes": 626
+              },
+              {
                 "name": "br_aes_ct_bitslice_encrypt",
                 "bytes": 614
               },
               {
                 "name": "br_aes_ct_bitslice_Sbox",
                 "bytes": 570
-              },
-              {
-                "name": "pqc_session_connect",
-                "bytes": 542
               },
               {
                 "name": "pqc_session_open",
@@ -3483,8 +3483,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 1838,
-                "rodata": 480,
+                "text": 1926,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -3576,7 +3576,7 @@
                 "text": 1498,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               },
               "runtime:runtime.o": {
                 "text": 412,
@@ -3588,89 +3588,89 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.37,
-          "emulate_s": 1.74,
+          "build_s": 1.16,
+          "emulate_s": 1.1,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 5703172,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6655,
+              "instructions": 5778432,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6686,
               "rough_estimate": {
-                "cycles": 7414124,
-                "ms_at_64MHz": 115.85,
-                "ms_at_168MHz": 44.13
+                "cycles": 7511962,
+                "ms_at_64MHz": 117.37,
+                "ms_at_168MHz": 44.71
               }
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1208695,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6791,
+              "instructions": 1281201,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6821,
               "rough_estimate": {
-                "cycles": 1571304,
-                "ms_at_64MHz": 24.55,
-                "ms_at_168MHz": 9.35
+                "cycles": 1665561,
+                "ms_at_64MHz": 26.02,
+                "ms_at_168MHz": 9.91
               }
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1208981,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6793,
+              "instructions": 1281487,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6823,
               "rough_estimate": {
-                "cycles": 1571675,
-                "ms_at_64MHz": 24.56,
-                "ms_at_168MHz": 9.36
+                "cycles": 1665933,
+                "ms_at_64MHz": 26.03,
+                "ms_at_168MHz": 9.92
               }
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 1738159,
-              "stack_bytes": 23664,
-              "it_conditional_instructions": 11275,
+              "instructions": 1828149,
+              "stack_bytes": 23856,
+              "it_conditional_instructions": 11311,
               "rough_estimate": {
-                "cycles": 2259607,
-                "ms_at_64MHz": 35.31,
-                "ms_at_168MHz": 13.45
+                "cycles": 2376594,
+                "ms_at_64MHz": 37.13,
+                "ms_at_168MHz": 14.15
               }
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 4708079,
-              "stack_bytes": 2464,
-              "it_conditional_instructions": 252,
+              "instructions": 4726910,
+              "stack_bytes": 2640,
+              "it_conditional_instructions": 264,
               "rough_estimate": {
-                "cycles": 6120503,
-                "ms_at_64MHz": 95.63,
-                "ms_at_168MHz": 36.43
+                "cycles": 6144983,
+                "ms_at_64MHz": 96.02,
+                "ms_at_168MHz": 36.58
               }
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 5703354,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6637,
+              "instructions": 5778614,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6668,
               "rough_estimate": {
-                "cycles": 7414360,
-                "ms_at_64MHz": 115.85,
-                "ms_at_168MHz": 44.13
+                "cycles": 7512198,
+                "ms_at_64MHz": 117.38,
+                "ms_at_168MHz": 44.72
               }
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 40772,
+              "instructions": 40773,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 53004,
+                "cycles": 53005,
                 "ms_at_64MHz": 0.83,
                 "ms_at_168MHz": 0.32
               }
@@ -3678,11 +3678,11 @@
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 51340,
+              "instructions": 51341,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 66742,
+                "cycles": 66743,
                 "ms_at_64MHz": 1.04,
                 "ms_at_168MHz": 0.4
               }
@@ -3690,11 +3690,11 @@
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 106258,
+              "instructions": 106259,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 138135,
+                "cycles": 138137,
                 "ms_at_64MHz": 2.16,
                 "ms_at_168MHz": 0.82
               }
@@ -3702,11 +3702,11 @@
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 325930,
+              "instructions": 325931,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 423709,
+                "cycles": 423710,
                 "ms_at_64MHz": 6.62,
                 "ms_at_168MHz": 2.52
               }
@@ -3785,10 +3785,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 43640,
-              "rodata": 9211,
+              "text": 43798,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14466
+              "bss": 14490
             },
             "by_group": {
               "bearssl": {
@@ -3810,8 +3810,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 6070,
-                "rodata": 183,
+                "text": 6228,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -3825,7 +3825,7 @@
                 "text": 1560,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               }
             },
             "largest_functions": [
@@ -3866,12 +3866,12 @@
                 "bytes": 1020
               },
               {
-                "name": "shift_rows",
-                "bytes": 764
+                "name": "pqc_session_connect",
+                "bytes": 904
               },
               {
-                "name": "pqc_session_connect",
-                "bytes": 756
+                "name": "shift_rows",
+                "bytes": 764
               },
               {
                 "name": "pqc_mlk_poly_rej_uniform",
@@ -3916,8 +3916,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2568,
-                "rodata": 480,
+                "text": 2726,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -4009,7 +4009,7 @@
                 "text": 1560,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               },
               "runtime:runtime.o": {
                 "text": 168,
@@ -4021,67 +4021,67 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.35,
-          "emulate_s": 1.19,
+          "build_s": 0.66,
+          "emulate_s": 0.93,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 7678743,
-              "stack_bytes": 16800
+              "instructions": 7794887,
+              "stack_bytes": 16960
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1542081,
-              "stack_bytes": 16800
+              "instructions": 1653937,
+              "stack_bytes": 16960
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1542534,
-              "stack_bytes": 16800
+              "instructions": 1654390,
+              "stack_bytes": 16960
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 2209974,
-              "stack_bytes": 23776
+              "instructions": 2349094,
+              "stack_bytes": 23936
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 6451350,
-              "stack_bytes": 2504
+              "instructions": 6479878,
+              "stack_bytes": 2680
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 7679119,
-              "stack_bytes": 16800
+              "instructions": 7795263,
+              "stack_bytes": 16960
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 50131,
+              "instructions": 50134,
               "stack_bytes": 2280
             },
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 63460,
+              "instructions": 63463,
               "stack_bytes": 2280
             },
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 132580,
+              "instructions": 132583,
               "stack_bytes": 2280
             },
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 408034,
+              "instructions": 408037,
               "stack_bytes": 2280
             },
             {
@@ -4120,22 +4120,27 @@
               {
                 "function": "f255_mul",
                 "instructions": 3410984,
-                "share": 0.444
+                "share": 0.438
               },
               {
                 "function": "f255_square",
                 "instructions": 2125032,
-                "share": 0.277
+                "share": 0.273
               },
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 746955,
-                "share": 0.097
+                "share": 0.096
               },
               {
                 "function": "api_mul",
                 "instructions": 571910,
-                "share": 0.074
+                "share": 0.073
+              },
+              {
+                "function": "br_sha2small_round",
+                "instructions": 233640,
+                "share": 0.03
               },
               {
                 "function": "pqc_mlk768_enc_derand",
@@ -4143,18 +4148,13 @@
                 "share": 0.024
               },
               {
-                "function": "br_sha2small_round",
-                "instructions": 140184,
-                "share": 0.018
-              },
-              {
                 "function": "memset",
-                "instructions": 125860,
+                "instructions": 128352,
                 "share": 0.016
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 108046,
+                "instructions": 109514,
                 "share": 0.014
               }
             ],
@@ -4162,162 +4162,162 @@
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 730356,
-                "share": 0.474
+                "share": 0.442
+              },
+              {
+                "function": "br_sha2small_round",
+                "instructions": 229746,
+                "share": 0.139
               },
               {
                 "function": "pqc_mlk768_enc_derand",
                 "instructions": 185976,
-                "share": 0.121
-              },
-              {
-                "function": "br_sha2small_round",
-                "instructions": 140184,
-                "share": 0.091
+                "share": 0.112
               },
               {
                 "function": "memset",
-                "instructions": 123360,
-                "share": 0.08
+                "instructions": 125724,
+                "share": 0.076
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 105110,
-                "share": 0.068
+                "instructions": 106578,
+                "share": 0.064
               },
               {
                 "function": "pqc_mlk_poly_rej_uniform",
                 "instructions": 59807,
-                "share": 0.039
+                "share": 0.036
               },
               {
                 "function": "memcpy",
-                "instructions": 33226,
-                "share": 0.022
+                "instructions": 43902,
+                "share": 0.027
               },
               {
                 "function": "pqc_mlk768_polyvec_basemul_acc_montgomery_cached",
                 "instructions": 28268,
-                "share": 0.018
+                "share": 0.017
               }
             ],
             "connect_mlkem768_psk": [
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 730356,
-                "share": 0.473
+                "share": 0.441
+              },
+              {
+                "function": "br_sha2small_round",
+                "instructions": 229746,
+                "share": 0.139
               },
               {
                 "function": "pqc_mlk768_enc_derand",
                 "instructions": 185976,
-                "share": 0.121
-              },
-              {
-                "function": "br_sha2small_round",
-                "instructions": 140184,
-                "share": 0.091
+                "share": 0.112
               },
               {
                 "function": "memset",
-                "instructions": 123190,
-                "share": 0.08
+                "instructions": 125554,
+                "share": 0.076
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 105110,
-                "share": 0.068
+                "instructions": 106578,
+                "share": 0.064
               },
               {
                 "function": "pqc_mlk_poly_rej_uniform",
                 "instructions": 59807,
-                "share": 0.039
+                "share": 0.036
               },
               {
                 "function": "memcpy",
-                "instructions": 33738,
-                "share": 0.022
+                "instructions": 44414,
+                "share": 0.027
               },
               {
                 "function": "pqc_mlk768_polyvec_basemul_acc_montgomery_cached",
                 "instructions": 28268,
-                "share": 0.018
+                "share": 0.017
               }
             ],
             "connect_mlkem1024_psk": [
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 1161930,
-                "share": 0.526
+                "share": 0.495
+              },
+              {
+                "function": "br_sha2small_round",
+                "instructions": 253110,
+                "share": 0.108
               },
               {
                 "function": "pqc_mlk1024_enc_derand",
                 "instructions": 238142,
-                "share": 0.108
+                "share": 0.101
               },
               {
                 "function": "memset",
-                "instructions": 173218,
-                "share": 0.078
+                "instructions": 175582,
+                "share": 0.075
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 149150,
-                "share": 0.067
-              },
-              {
-                "function": "br_sha2small_round",
-                "instructions": 140184,
-                "share": 0.063
+                "instructions": 150618,
+                "share": 0.064
               },
               {
                 "function": "pqc_mlk_poly_rej_uniform",
                 "instructions": 105335,
-                "share": 0.048
+                "share": 0.045
+              },
+              {
+                "function": "memcpy",
+                "instructions": 49938,
+                "share": 0.021
               },
               {
                 "function": "pqc_mlk1024_polyvec_basemul_acc_montgomery_cached",
                 "instructions": 43065,
-                "share": 0.019
-              },
-              {
-                "function": "memcpy",
-                "instructions": 36934,
-                "share": 0.017
+                "share": 0.018
               }
             ],
             "connect_x25519_none": [
               {
                 "function": "f255_mul",
                 "instructions": 3410984,
-                "share": 0.529
+                "share": 0.526
               },
               {
                 "function": "f255_square",
                 "instructions": 2125032,
-                "share": 0.329
+                "share": 0.328
               },
               {
                 "function": "api_mul",
                 "instructions": 571910,
-                "share": 0.089
+                "share": 0.088
               },
               {
                 "function": "br_sha2small_round",
-                "instructions": 206382,
-                "share": 0.032
+                "instructions": 225852,
+                "share": 0.035
               },
               {
                 "function": "memcpy",
-                "instructions": 36826,
+                "instructions": 40514,
                 "share": 0.006
               },
               {
                 "function": "memset",
-                "instructions": 26728,
+                "instructions": 29028,
                 "share": 0.004
               },
               {
                 "function": "br_range_dec32be",
-                "instructions": 12932,
+                "instructions": 14152,
                 "share": 0.002
               },
               {
@@ -4330,22 +4330,27 @@
               {
                 "function": "f255_mul",
                 "instructions": 3410984,
-                "share": 0.444
+                "share": 0.438
               },
               {
                 "function": "f255_square",
                 "instructions": 2125032,
-                "share": 0.277
+                "share": 0.273
               },
               {
                 "function": "pqc_mlk_keccakf1600_permute",
                 "instructions": 746955,
-                "share": 0.097
+                "share": 0.096
               },
               {
                 "function": "api_mul",
                 "instructions": 571910,
-                "share": 0.074
+                "share": 0.073
+              },
+              {
+                "function": "br_sha2small_round",
+                "instructions": 233640,
+                "share": 0.03
               },
               {
                 "function": "pqc_mlk768_enc_derand",
@@ -4353,18 +4358,13 @@
                 "share": 0.024
               },
               {
-                "function": "br_sha2small_round",
-                "instructions": 140184,
-                "share": 0.018
-              },
-              {
                 "function": "memset",
-                "instructions": 125690,
+                "instructions": 128182,
                 "share": 0.016
               },
               {
                 "function": "br_ghash_ctmul32",
-                "instructions": 108046,
+                "instructions": 109514,
                 "share": 0.014
               }
             ],
@@ -4733,15 +4733,15 @@
               },
               {
                 "op": "connect_mlkem768_none",
-                "block_count": 1542081,
-                "code_hook_count": 1542081,
+                "block_count": 1653937,
+                "code_hook_count": 1653937,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "connect_mlkem768_psk",
-                "block_count": 1542534,
-                "code_hook_count": 1542534,
+                "block_count": 1654390,
+                "code_hook_count": 1654390,
                 "it_conditional": 0,
                 "ok": true
               },
@@ -4766,29 +4766,29 @@
               },
               {
                 "op": "seal_16",
-                "block_count": 50131,
-                "code_hook_count": 50131,
+                "block_count": 50134,
+                "code_hook_count": 50134,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_64",
-                "block_count": 63460,
-                "code_hook_count": 63460,
+                "block_count": 63463,
+                "code_hook_count": 63463,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_256",
-                "block_count": 132580,
-                "code_hook_count": 132580,
+                "block_count": 132583,
+                "code_hook_count": 132583,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_1024",
-                "block_count": 408034,
-                "code_hook_count": 408034,
+                "block_count": 408037,
+                "code_hook_count": 408037,
                 "it_conditional": 0,
                 "ok": true
               },
@@ -4843,10 +4843,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 32444,
-              "rodata": 9211,
+              "text": 32578,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14466
+              "bss": 14490
             },
             "by_group": {
               "bearssl": {
@@ -4868,8 +4868,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 5266,
-                "rodata": 183,
+                "text": 5400,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -4883,7 +4883,7 @@
                 "text": 1560,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               }
             },
             "largest_functions": [
@@ -4920,16 +4920,16 @@
                 "bytes": 1200
               },
               {
+                "name": "pqc_session_connect",
+                "bytes": 854
+              },
+              {
                 "name": "br_aes_ct_bitslice_encrypt",
                 "bytes": 802
               },
               {
                 "name": "br_aes_ct_ctr_run",
                 "bytes": 722
-              },
-              {
-                "name": "pqc_session_connect",
-                "bytes": 720
               },
               {
                 "name": "pqc_port_aes_gcm",
@@ -4974,8 +4974,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2278,
-                "rodata": 480,
+                "text": 2412,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -5067,7 +5067,7 @@
                 "text": 1560,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               },
               "runtime:runtime.o": {
                 "text": 168,
@@ -5079,67 +5079,67 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.37,
-          "emulate_s": 1.62,
+          "build_s": 1.15,
+          "emulate_s": 1.2,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 8543601,
-              "stack_bytes": 16832
+              "instructions": 8659752,
+              "stack_bytes": 16992
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1570361,
-              "stack_bytes": 16832
+              "instructions": 1682225,
+              "stack_bytes": 16992
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1570810,
-              "stack_bytes": 16832
+              "instructions": 1682674,
+              "stack_bytes": 16992
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 2251214,
-              "stack_bytes": 23616
+              "instructions": 2390336,
+              "stack_bytes": 23776
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 7286706,
-              "stack_bytes": 2520
+              "instructions": 7315251,
+              "stack_bytes": 2680
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 8543975,
-              "stack_bytes": 16832
+              "instructions": 8660126,
+              "stack_bytes": 16992
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 47846,
+              "instructions": 47849,
               "stack_bytes": 2264
             },
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 60256,
+              "instructions": 60259,
               "stack_bytes": 2264
             },
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 123808,
+              "instructions": 123811,
               "stack_bytes": 2264
             },
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 376990,
+              "instructions": 376993,
               "stack_bytes": 2264
             },
             {
@@ -5179,10 +5179,15 @@
         "reference": "device KATs (c/tests/kat/device_hello_v1.json) + Python SessionServer",
         "hello_equals_kat": {
           "hello_xwing_none": true,
+          "hello_xwing_none_session_id": true,
           "hello_xwing_psk": true,
+          "hello_xwing_psk_session_id": true,
           "hello_mlkem768_psk": true,
+          "hello_mlkem768_psk_session_id": true,
           "hello_mlkem1024_psk": true,
-          "hello_x25519_none": true
+          "hello_mlkem1024_psk_session_id": true,
+          "hello_x25519_none": true,
+          "hello_x25519_none_session_id": true
         },
         "python_server_accepts_hello": {
           "hello_xwing_none": true,
@@ -5221,57 +5226,57 @@
         "ops_ok": true,
         "timing": {
           "connect_xwing_none": {
-            "median_ns": 260083,
-            "p95_ns": 288021,
-            "samples": 754,
+            "median_ns": 326082,
+            "p95_ns": 545870,
+            "samples": 571,
             "batch": 1,
-            "iters": 754
+            "iters": 571
           },
           "connect_mlkem768_none": {
-            "median_ns": 45783,
-            "p95_ns": 59658,
-            "samples": 4096,
+            "median_ns": 59542,
+            "p95_ns": 72811,
+            "samples": 3259,
             "batch": 1,
-            "iters": 4096
+            "iters": 3259
           },
           "connect_mlkem768_psk": {
-            "median_ns": 45884,
-            "p95_ns": 65787,
-            "samples": 4005,
+            "median_ns": 59590,
+            "p95_ns": 73289,
+            "samples": 3190,
             "batch": 1,
-            "iters": 4005
+            "iters": 3190
           },
           "connect_xwing_psk": {
-            "median_ns": 392465,
-            "p95_ns": 460726,
-            "samples": 520,
+            "median_ns": 320438,
+            "p95_ns": 339367,
+            "samples": 616,
             "batch": 1,
-            "iters": 520
+            "iters": 616
           },
           "seal_16": {
-            "median_ns": 2623,
-            "p95_ns": 4039,
+            "median_ns": 3190,
+            "p95_ns": 3743,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "seal_64": {
-            "median_ns": 3381,
-            "p95_ns": 3516,
+            "median_ns": 4146,
+            "p95_ns": 4800,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "seal_256": {
-            "median_ns": 7203,
-            "p95_ns": 7614,
+            "median_ns": 11840,
+            "p95_ns": 13342,
             "samples": 4096,
             "batch": 4,
             "iters": 16384
           },
           "seal_1024": {
-            "median_ns": 22844,
-            "p95_ns": 23977,
+            "median_ns": 27379,
+            "p95_ns": 39171,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
@@ -5284,29 +5289,29 @@
             "iters": 67108864
           },
           "open_16": {
-            "median_ns": 2639,
-            "p95_ns": 2747,
+            "median_ns": 3196,
+            "p95_ns": 3733,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "open_64": {
-            "median_ns": 3491,
-            "p95_ns": 3922,
+            "median_ns": 4146,
+            "p95_ns": 4772,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "open_256": {
-            "median_ns": 7384,
-            "p95_ns": 7701,
+            "median_ns": 8773,
+            "p95_ns": 10168,
             "samples": 4096,
             "batch": 4,
             "iters": 16384
           },
           "open_1024": {
-            "median_ns": 22895,
-            "p95_ns": 23948,
+            "median_ns": 27207,
+            "p95_ns": 30604,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
@@ -5327,10 +5332,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 38850,
-              "rodata": 7243,
+              "text": 38930,
+              "rodata": 7275,
               "data": 0,
-              "bss": 11024
+              "bss": 11040
             },
             "by_group": {
               "bearssl": {
@@ -5352,8 +5357,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 5690,
-                "rodata": 146,
+                "text": 5770,
+                "rodata": 167,
                 "data": 0,
                 "bss": 0
               },
@@ -5367,7 +5372,7 @@
                 "text": 1382,
                 "rodata": 5809,
                 "data": 0,
-                "bss": 11004
+                "bss": 11020
               }
             },
             "largest_functions": [
@@ -5413,7 +5418,7 @@
               },
               {
                 "name": "pqc_session_connect",
-                "bytes": 648
+                "bytes": 712
               },
               {
                 "name": "pqc_session_open",
@@ -5458,8 +5463,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2472,
-                "rodata": 480,
+                "text": 2552,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -5551,7 +5556,7 @@
                 "text": 1382,
                 "rodata": 6147,
                 "data": 0,
-                "bss": 11004
+                "bss": 11020
               },
               "runtime:runtime.o": {
                 "text": 2034,
@@ -5563,65 +5568,65 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.36,
-          "emulate_s": 0.66,
+          "build_s": 1.66,
+          "emulate_s": 0.51,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 4456572,
-              "stack_bytes": 17076,
-              "it_conditional_instructions": 6351,
+              "instructions": 4522816,
+              "stack_bytes": 17268,
+              "it_conditional_instructions": 6466,
               "rough_estimate": {
-                "cycles": 5793544,
-                "ms_at_64MHz": 90.52,
-                "ms_at_168MHz": 34.49
+                "cycles": 5879661,
+                "ms_at_64MHz": 91.87,
+                "ms_at_168MHz": 35.0
               }
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1078235,
-              "stack_bytes": 17076,
-              "it_conditional_instructions": 6447,
+              "instructions": 1142003,
+              "stack_bytes": 17268,
+              "it_conditional_instructions": 6559,
               "rough_estimate": {
-                "cycles": 1401706,
-                "ms_at_64MHz": 21.9,
-                "ms_at_168MHz": 8.34
+                "cycles": 1484604,
+                "ms_at_64MHz": 23.2,
+                "ms_at_168MHz": 8.84
               }
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1078483,
-              "stack_bytes": 17076,
-              "it_conditional_instructions": 6451,
+              "instructions": 1142251,
+              "stack_bytes": 17268,
+              "it_conditional_instructions": 6563,
               "rough_estimate": {
-                "cycles": 1402028,
-                "ms_at_64MHz": 21.91,
-                "ms_at_168MHz": 8.35
+                "cycles": 1484926,
+                "ms_at_64MHz": 23.2,
+                "ms_at_168MHz": 8.84
               }
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 4456720,
-              "stack_bytes": 17076,
-              "it_conditional_instructions": 6335,
+              "instructions": 4522964,
+              "stack_bytes": 17268,
+              "it_conditional_instructions": 6450,
               "rough_estimate": {
-                "cycles": 5793736,
-                "ms_at_64MHz": 90.53,
-                "ms_at_168MHz": 34.49
+                "cycles": 5879853,
+                "ms_at_64MHz": 91.87,
+                "ms_at_168MHz": 35.0
               }
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 35908,
+              "instructions": 35910,
               "stack_bytes": 2248,
               "it_conditional_instructions": 136,
               "rough_estimate": {
-                "cycles": 46680,
+                "cycles": 46683,
                 "ms_at_64MHz": 0.73,
                 "ms_at_168MHz": 0.28
               }
@@ -5629,11 +5634,11 @@
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 45684,
+              "instructions": 45686,
               "stack_bytes": 2248,
               "it_conditional_instructions": 139,
               "rough_estimate": {
-                "cycles": 59389,
+                "cycles": 59392,
                 "ms_at_64MHz": 0.93,
                 "ms_at_168MHz": 0.35
               }
@@ -5641,11 +5646,11 @@
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 96234,
+              "instructions": 96236,
               "stack_bytes": 2248,
               "it_conditional_instructions": 151,
               "rough_estimate": {
-                "cycles": 125104,
+                "cycles": 125107,
                 "ms_at_64MHz": 1.95,
                 "ms_at_168MHz": 0.74
               }
@@ -5653,11 +5658,11 @@
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 298434,
+              "instructions": 298436,
               "stack_bytes": 2248,
               "it_conditional_instructions": 199,
               "rough_estimate": {
-                "cycles": 387964,
+                "cycles": 387967,
                 "ms_at_64MHz": 6.06,
                 "ms_at_168MHz": 2.31
               }
@@ -5739,16 +5744,16 @@
               },
               {
                 "op": "connect_mlkem768_none",
-                "block_count": 1078235,
-                "code_hook_count": 1076525,
-                "it_conditional": 6447,
+                "block_count": 1142003,
+                "code_hook_count": 1140191,
+                "it_conditional": 6559,
                 "ok": true
               },
               {
                 "op": "connect_mlkem768_psk",
-                "block_count": 1078483,
-                "code_hook_count": 1076771,
-                "it_conditional": 6451,
+                "block_count": 1142251,
+                "code_hook_count": 1140437,
+                "it_conditional": 6563,
                 "ok": true
               },
               {
@@ -5764,29 +5769,29 @@
               },
               {
                 "op": "seal_16",
-                "block_count": 35908,
-                "code_hook_count": 35827,
+                "block_count": 35910,
+                "code_hook_count": 35829,
                 "it_conditional": 136,
                 "ok": true
               },
               {
                 "op": "seal_64",
-                "block_count": 45684,
-                "code_hook_count": 45601,
+                "block_count": 45686,
+                "code_hook_count": 45603,
                 "it_conditional": 139,
                 "ok": true
               },
               {
                 "op": "seal_256",
-                "block_count": 96234,
-                "code_hook_count": 96139,
+                "block_count": 96236,
+                "code_hook_count": 96141,
                 "it_conditional": 151,
                 "ok": true
               },
               {
                 "op": "seal_1024",
-                "block_count": 298434,
-                "code_hook_count": 298291,
+                "block_count": 298436,
+                "code_hook_count": 298293,
                 "it_conditional": 199,
                 "ok": true
               },
@@ -5842,10 +5847,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 19270,
-              "rodata": 7243,
+              "text": 19358,
+              "rodata": 7275,
               "data": 0,
-              "bss": 11024
+              "bss": 11040
             },
             "by_group": {
               "bearssl": {
@@ -5867,8 +5872,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 3750,
-                "rodata": 146,
+                "text": 3838,
+                "rodata": 167,
                 "data": 0,
                 "bss": 0
               },
@@ -5882,7 +5887,7 @@
                 "text": 1246,
                 "rodata": 5809,
                 "data": 0,
-                "bss": 11004
+                "bss": 11020
               }
             },
             "largest_functions": [
@@ -5919,16 +5924,16 @@
                 "bytes": 686
               },
               {
+                "name": "pqc_session_connect",
+                "bytes": 626
+              },
+              {
                 "name": "br_aes_ct_bitslice_encrypt",
                 "bytes": 614
               },
               {
                 "name": "br_aes_ct_bitslice_Sbox",
                 "bytes": 570
-              },
-              {
-                "name": "pqc_session_connect",
-                "bytes": 542
               },
               {
                 "name": "pqc_session_open",
@@ -5944,7 +5949,7 @@
               },
               {
                 "name": "pqc_session_seal",
-                "bytes": 330
+                "bytes": 334
               }
             ],
             "objects_before_gc": {
@@ -5973,8 +5978,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 1838,
-                "rodata": 480,
+                "text": 1926,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -6066,7 +6071,7 @@
                 "text": 1246,
                 "rodata": 6147,
                 "data": 0,
-                "bss": 11004
+                "bss": 11020
               },
               "runtime:runtime.o": {
                 "text": 412,
@@ -6078,65 +6083,65 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.34,
-          "emulate_s": 1.1,
+          "build_s": 1.05,
+          "emulate_s": 0.77,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 5706753,
-              "stack_bytes": 16784,
-              "it_conditional_instructions": 6399,
+              "instructions": 5782013,
+              "stack_bytes": 16976,
+              "it_conditional_instructions": 6430,
               "rough_estimate": {
-                "cycles": 7418779,
-                "ms_at_64MHz": 115.92,
-                "ms_at_168MHz": 44.16
+                "cycles": 7516617,
+                "ms_at_64MHz": 117.45,
+                "ms_at_168MHz": 44.74
               }
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1212273,
-              "stack_bytes": 16784,
-              "it_conditional_instructions": 6531,
+              "instructions": 1284779,
+              "stack_bytes": 16976,
+              "it_conditional_instructions": 6561,
               "rough_estimate": {
-                "cycles": 1575955,
-                "ms_at_64MHz": 24.62,
-                "ms_at_168MHz": 9.38
+                "cycles": 1670213,
+                "ms_at_64MHz": 26.1,
+                "ms_at_168MHz": 9.94
               }
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1212559,
-              "stack_bytes": 16784,
-              "it_conditional_instructions": 6533,
+              "instructions": 1285065,
+              "stack_bytes": 16976,
+              "it_conditional_instructions": 6563,
               "rough_estimate": {
-                "cycles": 1576327,
-                "ms_at_64MHz": 24.63,
-                "ms_at_168MHz": 9.38
+                "cycles": 1670584,
+                "ms_at_64MHz": 26.1,
+                "ms_at_168MHz": 9.94
               }
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 5706935,
-              "stack_bytes": 16784,
-              "it_conditional_instructions": 6381,
+              "instructions": 5782195,
+              "stack_bytes": 16976,
+              "it_conditional_instructions": 6412,
               "rough_estimate": {
-                "cycles": 7419016,
-                "ms_at_64MHz": 115.92,
-                "ms_at_168MHz": 44.16
+                "cycles": 7516854,
+                "ms_at_64MHz": 117.45,
+                "ms_at_168MHz": 44.74
               }
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 40772,
+              "instructions": 40773,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 53004,
+                "cycles": 53005,
                 "ms_at_64MHz": 0.83,
                 "ms_at_168MHz": 0.32
               }
@@ -6144,11 +6149,11 @@
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 51340,
+              "instructions": 51341,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 66742,
+                "cycles": 66743,
                 "ms_at_64MHz": 1.04,
                 "ms_at_168MHz": 0.4
               }
@@ -6156,11 +6161,11 @@
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 106258,
+              "instructions": 106259,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 138135,
+                "cycles": 138137,
                 "ms_at_64MHz": 2.16,
                 "ms_at_168MHz": 0.82
               }
@@ -6168,11 +6173,11 @@
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 325930,
+              "instructions": 325931,
               "stack_bytes": 2240,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 423709,
+                "cycles": 423710,
                 "ms_at_64MHz": 6.62,
                 "ms_at_168MHz": 2.52
               }
@@ -6251,10 +6256,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 38672,
-              "rodata": 7243,
+              "text": 38830,
+              "rodata": 7275,
               "data": 0,
-              "bss": 11010
+              "bss": 11026
             },
             "by_group": {
               "bearssl": {
@@ -6276,8 +6281,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 5622,
-                "rodata": 146,
+                "text": 5780,
+                "rodata": 167,
                 "data": 0,
                 "bss": 0
               },
@@ -6291,7 +6296,7 @@
                 "text": 1304,
                 "rodata": 5809,
                 "data": 0,
-                "bss": 11008
+                "bss": 11024
               }
             },
             "largest_functions": [
@@ -6332,12 +6337,12 @@
                 "bytes": 1020
               },
               {
-                "name": "shift_rows",
-                "bytes": 764
+                "name": "pqc_session_connect",
+                "bytes": 904
               },
               {
-                "name": "pqc_session_connect",
-                "bytes": 756
+                "name": "shift_rows",
+                "bytes": 764
               },
               {
                 "name": "br_aes_ct_ctr_run",
@@ -6382,8 +6387,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2568,
-                "rodata": 480,
+                "text": 2726,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -6475,7 +6480,7 @@
                 "text": 1304,
                 "rodata": 6147,
                 "data": 0,
-                "bss": 11008
+                "bss": 11024
               },
               "runtime:runtime.o": {
                 "text": 168,
@@ -6487,55 +6492,55 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.38,
-          "emulate_s": 0.97,
+          "build_s": 1.18,
+          "emulate_s": 0.6,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 7676621,
-              "stack_bytes": 16896
+              "instructions": 7792765,
+              "stack_bytes": 17088
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1539966,
-              "stack_bytes": 16896
+              "instructions": 1651822,
+              "stack_bytes": 17088
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1540419,
-              "stack_bytes": 16896
+              "instructions": 1652275,
+              "stack_bytes": 17088
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 7676999,
-              "stack_bytes": 16896
+              "instructions": 7793143,
+              "stack_bytes": 17088
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 50131,
+              "instructions": 50134,
               "stack_bytes": 2280
             },
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 63460,
+              "instructions": 63463,
               "stack_bytes": 2280
             },
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 132580,
+              "instructions": 132583,
               "stack_bytes": 2280
             },
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 408034,
+              "instructions": 408037,
               "stack_bytes": 2280
             },
             {
@@ -6585,15 +6590,15 @@
               },
               {
                 "op": "connect_mlkem768_none",
-                "block_count": 1539966,
-                "code_hook_count": 1539966,
+                "block_count": 1651822,
+                "code_hook_count": 1651822,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "connect_mlkem768_psk",
-                "block_count": 1540419,
-                "code_hook_count": 1540419,
+                "block_count": 1652275,
+                "code_hook_count": 1652275,
                 "it_conditional": 0,
                 "ok": true
               },
@@ -6610,29 +6615,29 @@
               },
               {
                 "op": "seal_16",
-                "block_count": 50131,
-                "code_hook_count": 50131,
+                "block_count": 50134,
+                "code_hook_count": 50134,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_64",
-                "block_count": 63460,
-                "code_hook_count": 63460,
+                "block_count": 63463,
+                "code_hook_count": 63463,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_256",
-                "block_count": 132580,
-                "code_hook_count": 132580,
+                "block_count": 132583,
+                "code_hook_count": 132583,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_1024",
-                "block_count": 408034,
-                "code_hook_count": 408034,
+                "block_count": 408037,
+                "code_hook_count": 408037,
                 "it_conditional": 0,
                 "ok": true
               },
@@ -6687,10 +6692,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 29234,
-              "rodata": 7243,
+              "text": 29368,
+              "rodata": 7275,
               "data": 0,
-              "bss": 11010
+              "bss": 11026
             },
             "by_group": {
               "bearssl": {
@@ -6712,8 +6717,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 4884,
-                "rodata": 146,
+                "text": 5018,
+                "rodata": 167,
                 "data": 0,
                 "bss": 0
               },
@@ -6727,7 +6732,7 @@
                 "text": 1304,
                 "rodata": 5809,
                 "data": 0,
-                "bss": 11008
+                "bss": 11024
               }
             },
             "largest_functions": [
@@ -6760,6 +6765,10 @@
                 "bytes": 1200
               },
               {
+                "name": "pqc_session_connect",
+                "bytes": 854
+              },
+              {
                 "name": "pqc_mlk768_poly_getnoise_eta1_4x",
                 "bytes": 808
               },
@@ -6770,10 +6779,6 @@
               {
                 "name": "br_aes_ct_ctr_run",
                 "bytes": 722
-              },
-              {
-                "name": "pqc_session_connect",
-                "bytes": 720
               },
               {
                 "name": "pqc_port_aes_gcm",
@@ -6818,8 +6823,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2278,
-                "rodata": 480,
+                "text": 2412,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -6911,7 +6916,7 @@
                 "text": 1304,
                 "rodata": 6147,
                 "data": 0,
-                "bss": 11008
+                "bss": 11024
               },
               "runtime:runtime.o": {
                 "text": 168,
@@ -6923,55 +6928,55 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.37,
-          "emulate_s": 1.18,
+          "build_s": 1.1,
+          "emulate_s": 0.88,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 8541387,
-              "stack_bytes": 16736
+              "instructions": 8657538,
+              "stack_bytes": 16896
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1568158,
-              "stack_bytes": 16736
+              "instructions": 1680022,
+              "stack_bytes": 16896
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1568607,
-              "stack_bytes": 16736
+              "instructions": 1680471,
+              "stack_bytes": 16896
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 8541761,
-              "stack_bytes": 16736
+              "instructions": 8657912,
+              "stack_bytes": 16896
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 47846,
+              "instructions": 47849,
               "stack_bytes": 2264
             },
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 60256,
+              "instructions": 60259,
               "stack_bytes": 2264
             },
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 123808,
+              "instructions": 123811,
               "stack_bytes": 2264
             },
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 376990,
+              "instructions": 376993,
               "stack_bytes": 2264
             },
             {
@@ -7011,8 +7016,11 @@
         "reference": "device KATs (c/tests/kat/device_hello_v1.json) + Python SessionServer",
         "hello_equals_kat": {
           "hello_xwing_none": true,
+          "hello_xwing_none_session_id": true,
           "hello_xwing_psk": true,
-          "hello_mlkem768_psk": true
+          "hello_xwing_psk_session_id": true,
+          "hello_mlkem768_psk": true,
+          "hello_mlkem768_psk_session_id": true
         },
         "python_server_accepts_hello": {
           "hello_xwing_none": true,
@@ -7048,106 +7056,106 @@
         "ops_ok": true,
         "timing": {
           "connect_xwing_none": {
-            "median_ns": 272811,
-            "p95_ns": 428065,
-            "samples": 656,
+            "median_ns": 316881,
+            "p95_ns": 361621,
+            "samples": 639,
             "batch": 1,
-            "iters": 656
+            "iters": 639
           },
           "connect_mlkem768_none": {
-            "median_ns": 46241,
-            "p95_ns": 79482,
-            "samples": 3662,
+            "median_ns": 59381,
+            "p95_ns": 77759,
+            "samples": 3230,
             "batch": 1,
-            "iters": 3662
+            "iters": 3230
           },
           "connect_mlkem768_psk": {
-            "median_ns": 46069,
-            "p95_ns": 59893,
-            "samples": 4096,
+            "median_ns": 59478,
+            "p95_ns": 81670,
+            "samples": 3179,
             "batch": 1,
-            "iters": 4096
+            "iters": 3179
           },
           "connect_mlkem1024_psk": {
-            "median_ns": 61289,
-            "p95_ns": 76306,
-            "samples": 3126,
+            "median_ns": 80076,
+            "p95_ns": 100447,
+            "samples": 2387,
             "batch": 1,
-            "iters": 3126
+            "iters": 2387
           },
           "connect_x25519_none": {
-            "median_ns": 226003,
-            "p95_ns": 257815,
-            "samples": 850,
+            "median_ns": 288084,
+            "p95_ns": 481518,
+            "samples": 637,
             "batch": 1,
-            "iters": 850
+            "iters": 637
           },
           "connect_xwing_psk": {
-            "median_ns": 259798,
-            "p95_ns": 322381,
-            "samples": 736,
+            "median_ns": 330250,
+            "p95_ns": 416646,
+            "samples": 584,
             "batch": 1,
-            "iters": 736
+            "iters": 584
           },
           "seal_16": {
-            "median_ns": 2592,
-            "p95_ns": 3833,
+            "median_ns": 3053,
+            "p95_ns": 4103,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "seal_64": {
-            "median_ns": 3346,
-            "p95_ns": 4013,
+            "median_ns": 3989,
+            "p95_ns": 5070,
             "samples": 4096,
-            "batch": 8,
-            "iters": 32768
+            "batch": 4,
+            "iters": 16384
           },
           "seal_256": {
-            "median_ns": 7255,
-            "p95_ns": 10250,
+            "median_ns": 8610,
+            "p95_ns": 10389,
             "samples": 4096,
             "batch": 4,
             "iters": 16384
           },
           "seal_1024": {
-            "median_ns": 22747,
-            "p95_ns": 25869,
+            "median_ns": 27125,
+            "p95_ns": 34948,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
           },
           "session_restore": {
             "median_ns": 1,
-            "p95_ns": 1,
+            "p95_ns": 2,
             "samples": 4096,
             "batch": 16384,
             "iters": 67108864
           },
           "open_16": {
-            "median_ns": 2571,
-            "p95_ns": 3574,
+            "median_ns": 4295,
+            "p95_ns": 5409,
             "samples": 4096,
             "batch": 8,
             "iters": 32768
           },
           "open_64": {
-            "median_ns": 3352,
-            "p95_ns": 4262,
-            "samples": 4096,
-            "batch": 8,
-            "iters": 32768
-          },
-          "open_256": {
-            "median_ns": 7272,
-            "p95_ns": 10410,
+            "median_ns": 5984,
+            "p95_ns": 7832,
             "samples": 4096,
             "batch": 4,
             "iters": 16384
           },
+          "open_256": {
+            "median_ns": 8721,
+            "p95_ns": 15141,
+            "samples": 4096,
+            "batch": 2,
+            "iters": 8192
+          },
           "open_1024": {
-            "median_ns": 22798,
-            "p95_ns": 29744,
+            "median_ns": 27178,
+            "p95_ns": 43086,
             "samples": 4096,
             "batch": 1,
             "iters": 4096
@@ -7168,10 +7176,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 49690,
-              "rodata": 9211,
+              "text": 49770,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14488
+              "bss": 14512
             },
             "by_group": {
               "bearssl": {
@@ -7193,8 +7201,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 5894,
-                "rodata": 183,
+                "text": 5974,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -7208,7 +7216,7 @@
                 "text": 1640,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               }
             },
             "largest_functions": [
@@ -7266,7 +7274,7 @@
               },
               {
                 "name": "pqc_session_connect",
-                "bytes": 648
+                "bytes": 712
               },
               {
                 "name": "pqc_session_open",
@@ -7299,8 +7307,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2472,
-                "rodata": 480,
+                "text": 2552,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -7392,7 +7400,7 @@
                 "text": 1640,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               },
               "runtime:runtime.o": {
                 "text": 2034,
@@ -7404,89 +7412,89 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.42,
-          "emulate_s": 0.9,
+          "build_s": 1.76,
+          "emulate_s": 0.63,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 4455359,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6349,
+              "instructions": 4521603,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6464,
               "rough_estimate": {
-                "cycles": 5791967,
-                "ms_at_64MHz": 90.5,
-                "ms_at_168MHz": 34.48
+                "cycles": 5878084,
+                "ms_at_64MHz": 91.85,
+                "ms_at_168MHz": 34.99
               }
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1077527,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6445,
+              "instructions": 1141295,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6557,
               "rough_estimate": {
-                "cycles": 1400785,
-                "ms_at_64MHz": 21.89,
-                "ms_at_168MHz": 8.34
+                "cycles": 1483684,
+                "ms_at_64MHz": 23.18,
+                "ms_at_168MHz": 8.83
               }
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1077775,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6449,
+              "instructions": 1141543,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6561,
               "rough_estimate": {
-                "cycles": 1401108,
-                "ms_at_64MHz": 21.89,
-                "ms_at_168MHz": 8.34
+                "cycles": 1484006,
+                "ms_at_64MHz": 23.19,
+                "ms_at_168MHz": 8.83
               }
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 1567141,
-              "stack_bytes": 23768,
-              "it_conditional_instructions": 10782,
+              "instructions": 1646437,
+              "stack_bytes": 23928,
+              "it_conditional_instructions": 10912,
               "rough_estimate": {
-                "cycles": 2037283,
-                "ms_at_64MHz": 31.83,
-                "ms_at_168MHz": 12.13
+                "cycles": 2140368,
+                "ms_at_64MHz": 33.44,
+                "ms_at_168MHz": 12.74
               }
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 3556623,
-              "stack_bytes": 1972,
-              "it_conditional_instructions": 704,
+              "instructions": 3572642,
+              "stack_bytes": 2148,
+              "it_conditional_instructions": 761,
               "rough_estimate": {
-                "cycles": 4623610,
-                "ms_at_64MHz": 72.24,
-                "ms_at_168MHz": 27.52
+                "cycles": 4644435,
+                "ms_at_64MHz": 72.57,
+                "ms_at_168MHz": 27.65
               }
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 4455505,
-              "stack_bytes": 16980,
-              "it_conditional_instructions": 6333,
+              "instructions": 4521749,
+              "stack_bytes": 17140,
+              "it_conditional_instructions": 6448,
               "rough_estimate": {
-                "cycles": 5792156,
-                "ms_at_64MHz": 90.5,
-                "ms_at_168MHz": 34.48
+                "cycles": 5878274,
+                "ms_at_64MHz": 91.85,
+                "ms_at_168MHz": 34.99
               }
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 35240,
+              "instructions": 35242,
               "stack_bytes": 1292,
               "it_conditional_instructions": 136,
               "rough_estimate": {
-                "cycles": 45812,
+                "cycles": 45815,
                 "ms_at_64MHz": 0.72,
                 "ms_at_168MHz": 0.27
               }
@@ -7494,11 +7502,11 @@
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 45016,
+              "instructions": 45018,
               "stack_bytes": 1292,
               "it_conditional_instructions": 139,
               "rough_estimate": {
-                "cycles": 58521,
+                "cycles": 58523,
                 "ms_at_64MHz": 0.91,
                 "ms_at_168MHz": 0.35
               }
@@ -7506,11 +7514,11 @@
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 95566,
+              "instructions": 95568,
               "stack_bytes": 1292,
               "it_conditional_instructions": 151,
               "rough_estimate": {
-                "cycles": 124236,
+                "cycles": 124238,
                 "ms_at_64MHz": 1.94,
                 "ms_at_168MHz": 0.74
               }
@@ -7518,11 +7526,11 @@
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 297766,
+              "instructions": 297768,
               "stack_bytes": 1292,
               "it_conditional_instructions": 199,
               "rough_estimate": {
-                "cycles": 387096,
+                "cycles": 387098,
                 "ms_at_64MHz": 6.05,
                 "ms_at_168MHz": 2.3
               }
@@ -7604,23 +7612,23 @@
               },
               {
                 "op": "connect_mlkem768_none",
-                "block_count": 1077527,
-                "code_hook_count": 1075818,
-                "it_conditional": 6445,
+                "block_count": 1141295,
+                "code_hook_count": 1139484,
+                "it_conditional": 6557,
                 "ok": true
               },
               {
                 "op": "connect_mlkem768_psk",
-                "block_count": 1077775,
-                "code_hook_count": 1076064,
-                "it_conditional": 6449,
+                "block_count": 1141543,
+                "code_hook_count": 1139730,
+                "it_conditional": 6561,
                 "ok": true
               },
               {
                 "op": "connect_mlkem1024_psk",
-                "block_count": 1567141,
-                "code_hook_count": 1564681,
-                "it_conditional": 10782,
+                "block_count": 1646437,
+                "code_hook_count": 1643857,
+                "it_conditional": 10912,
                 "ok": true
               },
               {
@@ -7640,29 +7648,29 @@
               },
               {
                 "op": "seal_16",
-                "block_count": 35240,
-                "code_hook_count": 35159,
+                "block_count": 35242,
+                "code_hook_count": 35161,
                 "it_conditional": 136,
                 "ok": true
               },
               {
                 "op": "seal_64",
-                "block_count": 45016,
-                "code_hook_count": 44933,
+                "block_count": 45018,
+                "code_hook_count": 44935,
                 "it_conditional": 139,
                 "ok": true
               },
               {
                 "op": "seal_256",
-                "block_count": 95566,
-                "code_hook_count": 95471,
+                "block_count": 95568,
+                "code_hook_count": 95473,
                 "it_conditional": 151,
                 "ok": true
               },
               {
                 "op": "seal_1024",
-                "block_count": 297766,
-                "code_hook_count": 297623,
+                "block_count": 297768,
+                "code_hook_count": 297625,
                 "it_conditional": 199,
                 "ok": true
               },
@@ -7718,10 +7726,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 21514,
-              "rodata": 9211,
+              "text": 21602,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14488
+              "bss": 14512
             },
             "by_group": {
               "bearssl": {
@@ -7743,8 +7751,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 4024,
-                "rodata": 183,
+                "text": 4112,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -7758,7 +7766,7 @@
                 "text": 1498,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               }
             },
             "largest_functions": [
@@ -7795,16 +7803,16 @@
                 "bytes": 824
               },
               {
+                "name": "pqc_session_connect",
+                "bytes": 626
+              },
+              {
                 "name": "br_aes_ct_bitslice_encrypt",
                 "bytes": 614
               },
               {
                 "name": "br_aes_ct_bitslice_Sbox",
                 "bytes": 570
-              },
-              {
-                "name": "pqc_session_connect",
-                "bytes": 542
               },
               {
                 "name": "pqc_session_open",
@@ -7849,8 +7857,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 1838,
-                "rodata": 480,
+                "text": 1926,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -7942,7 +7950,7 @@
                 "text": 1498,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14462
+                "bss": 14486
               },
               "runtime:runtime.o": {
                 "text": 412,
@@ -7954,89 +7962,89 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.42,
-          "emulate_s": 1.71,
+          "build_s": 1.25,
+          "emulate_s": 1.18,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 5699286,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6655,
+              "instructions": 5774546,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6686,
               "rough_estimate": {
-                "cycles": 7409072,
-                "ms_at_64MHz": 115.77,
-                "ms_at_168MHz": 44.1
+                "cycles": 7506910,
+                "ms_at_64MHz": 117.3,
+                "ms_at_168MHz": 44.68
               }
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1206475,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6791,
+              "instructions": 1278981,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6821,
               "rough_estimate": {
-                "cycles": 1568418,
-                "ms_at_64MHz": 24.51,
-                "ms_at_168MHz": 9.34
+                "cycles": 1662675,
+                "ms_at_64MHz": 25.98,
+                "ms_at_168MHz": 9.9
               }
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1206761,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6793,
+              "instructions": 1279267,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6823,
               "rough_estimate": {
-                "cycles": 1568789,
-                "ms_at_64MHz": 24.51,
-                "ms_at_168MHz": 9.34
+                "cycles": 1663047,
+                "ms_at_64MHz": 25.99,
+                "ms_at_168MHz": 9.9
               }
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 1735939,
-              "stack_bytes": 23664,
-              "it_conditional_instructions": 11275,
+              "instructions": 1825929,
+              "stack_bytes": 23856,
+              "it_conditional_instructions": 11311,
               "rough_estimate": {
-                "cycles": 2256721,
-                "ms_at_64MHz": 35.26,
-                "ms_at_168MHz": 13.43
+                "cycles": 2373708,
+                "ms_at_64MHz": 37.09,
+                "ms_at_168MHz": 14.13
               }
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 4702527,
-              "stack_bytes": 1908,
-              "it_conditional_instructions": 252,
+              "instructions": 4721358,
+              "stack_bytes": 2084,
+              "it_conditional_instructions": 264,
               "rough_estimate": {
-                "cycles": 6113285,
-                "ms_at_64MHz": 95.52,
-                "ms_at_168MHz": 36.39
+                "cycles": 6137765,
+                "ms_at_64MHz": 95.9,
+                "ms_at_168MHz": 36.53
               }
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 5699468,
-              "stack_bytes": 16848,
-              "it_conditional_instructions": 6637,
+              "instructions": 5774728,
+              "stack_bytes": 17040,
+              "it_conditional_instructions": 6668,
               "rough_estimate": {
-                "cycles": 7409308,
-                "ms_at_64MHz": 115.77,
-                "ms_at_168MHz": 44.1
+                "cycles": 7507146,
+                "ms_at_64MHz": 117.3,
+                "ms_at_168MHz": 44.69
               }
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 38552,
+              "instructions": 38553,
               "stack_bytes": 1252,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 50118,
+                "cycles": 50119,
                 "ms_at_64MHz": 0.78,
                 "ms_at_168MHz": 0.3
               }
@@ -8044,11 +8052,11 @@
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 49120,
+              "instructions": 49121,
               "stack_bytes": 1252,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 63856,
+                "cycles": 63857,
                 "ms_at_64MHz": 1.0,
                 "ms_at_168MHz": 0.38
               }
@@ -8056,11 +8064,11 @@
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 104038,
+              "instructions": 104039,
               "stack_bytes": 1252,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 135249,
+                "cycles": 135251,
                 "ms_at_64MHz": 2.11,
                 "ms_at_168MHz": 0.81
               }
@@ -8068,11 +8076,11 @@
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 323710,
+              "instructions": 323711,
               "stack_bytes": 1252,
               "it_conditional_instructions": 112,
               "rough_estimate": {
-                "cycles": 420823,
+                "cycles": 420824,
                 "ms_at_64MHz": 6.58,
                 "ms_at_168MHz": 2.5
               }
@@ -8151,10 +8159,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 43530,
-              "rodata": 9211,
+              "text": 43688,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14466
+              "bss": 14490
             },
             "by_group": {
               "bearssl": {
@@ -8176,8 +8184,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 5960,
-                "rodata": 183,
+                "text": 6118,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -8191,7 +8199,7 @@
                 "text": 1560,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               }
             },
             "largest_functions": [
@@ -8232,12 +8240,12 @@
                 "bytes": 1020
               },
               {
-                "name": "shift_rows",
-                "bytes": 764
+                "name": "pqc_session_connect",
+                "bytes": 904
               },
               {
-                "name": "pqc_session_connect",
-                "bytes": 756
+                "name": "shift_rows",
+                "bytes": 764
               },
               {
                 "name": "pqc_mlk_poly_rej_uniform",
@@ -8282,8 +8290,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2568,
-                "rodata": 480,
+                "text": 2726,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -8375,7 +8383,7 @@
                 "text": 1560,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               },
               "runtime:runtime.o": {
                 "text": 168,
@@ -8387,67 +8395,67 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.41,
-          "emulate_s": 1.3,
+          "build_s": 1.31,
+          "emulate_s": 0.89,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 7675711,
-              "stack_bytes": 16800
+              "instructions": 7791855,
+              "stack_bytes": 16960
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1540349,
-              "stack_bytes": 16800
+              "instructions": 1652205,
+              "stack_bytes": 16960
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1540802,
-              "stack_bytes": 16800
+              "instructions": 1652658,
+              "stack_bytes": 16960
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 2208242,
-              "stack_bytes": 23776
+              "instructions": 2347362,
+              "stack_bytes": 23936
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 6447018,
-              "stack_bytes": 2420
+              "instructions": 6475546,
+              "stack_bytes": 2596
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 7676087,
-              "stack_bytes": 16800
+              "instructions": 7792231,
+              "stack_bytes": 16960
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 48399,
+              "instructions": 48402,
               "stack_bytes": 1320
             },
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 61728,
+              "instructions": 61731,
               "stack_bytes": 1320
             },
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 130848,
+              "instructions": 130851,
               "stack_bytes": 1320
             },
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 406302,
+              "instructions": 406305,
               "stack_bytes": 1320
             },
             {
@@ -8497,15 +8505,15 @@
               },
               {
                 "op": "connect_mlkem768_none",
-                "block_count": 1540349,
-                "code_hook_count": 1540349,
+                "block_count": 1652205,
+                "code_hook_count": 1652205,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "connect_mlkem768_psk",
-                "block_count": 1540802,
-                "code_hook_count": 1540802,
+                "block_count": 1652658,
+                "code_hook_count": 1652658,
                 "it_conditional": 0,
                 "ok": true
               },
@@ -8530,29 +8538,29 @@
               },
               {
                 "op": "seal_16",
-                "block_count": 48399,
-                "code_hook_count": 48399,
+                "block_count": 48402,
+                "code_hook_count": 48402,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_64",
-                "block_count": 61728,
-                "code_hook_count": 61728,
+                "block_count": 61731,
+                "code_hook_count": 61731,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_256",
-                "block_count": 130848,
-                "code_hook_count": 130848,
+                "block_count": 130851,
+                "code_hook_count": 130851,
                 "it_conditional": 0,
                 "ok": true
               },
               {
                 "op": "seal_1024",
-                "block_count": 406302,
-                "code_hook_count": 406302,
+                "block_count": 406305,
+                "code_hook_count": 406305,
                 "it_conditional": 0,
                 "ok": true
               },
@@ -8607,10 +8615,10 @@
           ],
           "sizes": {
             "total": {
-              "text": 32334,
-              "rodata": 9211,
+              "text": 32468,
+              "rodata": 9243,
               "data": 0,
-              "bss": 14466
+              "bss": 14490
             },
             "by_group": {
               "bearssl": {
@@ -8632,8 +8640,8 @@
                 "bss": 0
               },
               "pqchannel-c": {
-                "text": 5156,
-                "rodata": 183,
+                "text": 5290,
+                "rodata": 204,
                 "data": 0,
                 "bss": 0
               },
@@ -8647,7 +8655,7 @@
                 "text": 1560,
                 "rodata": 7614,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               }
             },
             "largest_functions": [
@@ -8684,16 +8692,16 @@
                 "bytes": 1200
               },
               {
+                "name": "pqc_session_connect",
+                "bytes": 854
+              },
+              {
                 "name": "br_aes_ct_bitslice_encrypt",
                 "bytes": 802
               },
               {
                 "name": "br_aes_ct_ctr_run",
                 "bytes": 722
-              },
-              {
-                "name": "pqc_session_connect",
-                "bytes": 720
               },
               {
                 "name": "pqc_port_aes_gcm",
@@ -8738,8 +8746,8 @@
                 "bss": 0
               },
               "pqchannel-c:pqc_session-89ad91c6.o": {
-                "text": 2278,
-                "rodata": 480,
+                "text": 2412,
+                "rodata": 501,
                 "data": 0,
                 "bss": 0
               },
@@ -8831,7 +8839,7 @@
                 "text": 1560,
                 "rodata": 8032,
                 "data": 0,
-                "bss": 14466
+                "bss": 14490
               },
               "runtime:runtime.o": {
                 "text": 168,
@@ -8843,67 +8851,67 @@
           },
           "outputs_match_host": true,
           "mismatched_outputs": [],
-          "build_s": 0.45,
-          "emulate_s": 1.72,
+          "build_s": 1.13,
+          "emulate_s": 1.13,
           "ops": [
             {
               "op": "connect_xwing_none",
               "ret": 0,
-              "instructions": 8540569,
-              "stack_bytes": 16832
+              "instructions": 8656720,
+              "stack_bytes": 16992
             },
             {
               "op": "connect_mlkem768_none",
               "ret": 0,
-              "instructions": 1568629,
-              "stack_bytes": 16832
+              "instructions": 1680493,
+              "stack_bytes": 16992
             },
             {
               "op": "connect_mlkem768_psk",
               "ret": 0,
-              "instructions": 1569078,
-              "stack_bytes": 16832
+              "instructions": 1680942,
+              "stack_bytes": 16992
             },
             {
               "op": "connect_mlkem1024_psk",
               "ret": 0,
-              "instructions": 2249482,
-              "stack_bytes": 23616
+              "instructions": 2388604,
+              "stack_bytes": 23776
             },
             {
               "op": "connect_x25519_none",
               "ret": 0,
-              "instructions": 7282374,
-              "stack_bytes": 2340
+              "instructions": 7310919,
+              "stack_bytes": 2500
             },
             {
               "op": "connect_xwing_psk",
               "ret": 0,
-              "instructions": 8540943,
-              "stack_bytes": 16832
+              "instructions": 8657094,
+              "stack_bytes": 16992
             },
             {
               "op": "seal_16",
               "ret": 0,
-              "instructions": 46114,
+              "instructions": 46117,
               "stack_bytes": 1204
             },
             {
               "op": "seal_64",
               "ret": 0,
-              "instructions": 58524,
+              "instructions": 58527,
               "stack_bytes": 1204
             },
             {
               "op": "seal_256",
               "ret": 0,
-              "instructions": 122076,
+              "instructions": 122079,
               "stack_bytes": 1204
             },
             {
               "op": "seal_1024",
               "ret": 0,
-              "instructions": 375258,
+              "instructions": 375261,
               "stack_bytes": 1204
             },
             {
@@ -8943,10 +8951,15 @@
         "reference": "device KATs (c/tests/kat/device_hello_v1.json) + Python SessionServer",
         "hello_equals_kat": {
           "hello_xwing_none": true,
+          "hello_xwing_none_session_id": true,
           "hello_xwing_psk": true,
+          "hello_xwing_psk_session_id": true,
           "hello_mlkem768_psk": true,
+          "hello_mlkem768_psk_session_id": true,
           "hello_mlkem1024_psk": true,
-          "hello_x25519_none": true
+          "hello_mlkem1024_psk_session_id": true,
+          "hello_x25519_none": true,
+          "hello_x25519_none_session_id": true
         },
         "python_server_accepts_hello": {
           "hello_xwing_none": true,
