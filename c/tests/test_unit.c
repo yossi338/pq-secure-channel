@@ -59,7 +59,7 @@ static void test_connect_errors(void)
 
     memset(psk, 7, sizeof psk);
     make_key(PQC_KEM_XWING, key, &key_len);
-    CHECK(pqc_hello_len(key, key_len, 10) == 21 + 10 + 1120 + 16);
+    CHECK(pqc_hello_len(key, key_len, 10) == 25 + 10 + 1120 + 16);
     CHECK(pqc_hello_len(key, key_len, 256) == 0);
     CHECK_RC(pqc_session_connect(NULL, key, key_len, NULL, 0, NULL, 0, 1, test_prng_fn, NULL, g_hello, sizeof g_hello, &hl), PQC_ERR_ARG);
     CHECK_RC(pqc_session_connect(&s, key, key_len, NULL, 0, NULL, 0, 1, NULL, NULL, g_hello, sizeof g_hello, &hl), PQC_ERR_ARG);
@@ -82,7 +82,7 @@ static void test_connect_errors(void)
 
     /* buffer too small: reports the size needed, session not connected */
     CHECK_RC(pqc_session_connect(&s, key, key_len, (const uint8_t *)"dev", 3, NULL, 0, 1, test_prng_fn, NULL, g_hello, 100, &hl), PQC_ERR_BUFFER);
-    CHECK(hl == 21 + 3 + 1120 + 16);
+    CHECK(hl == 25 + 3 + 1120 + 16);
     CHECK(pqc_session_id(&s) == NULL);
 
     /* RNG failure on the first call (session id) and on the second (KEM randomness) */
@@ -94,7 +94,7 @@ static void test_connect_errors(void)
         CHECK_RC(pqc_session_connect(&s, key, key_len, (const uint8_t *)"dev", 3, NULL, 0, 1, failing_rng, &budget,
                                      g_hello, sizeof g_hello, &hl), PQC_ERR_RNG);
         CHECK(pqc_session_id(&s) == NULL);
-        for (k = 0; k < 21 + 3 + 1120 + 16; k++)
+        for (k = 0; k < 25 + 3 + 1120 + 16; k++)
             nonzero |= g_hello[k];
         CHECK(nonzero == 0);
     }
@@ -115,10 +115,11 @@ static void test_connect_errors(void)
             make_key(schemes[i], key, &key_len);
             CHECK_RC(pqc_session_connect(&s, key, key_len, (const uint8_t *)"meter-0042", 10, psk, 32, 1764950400u,
                                          test_prng_fn, NULL, g_hello, sizeof g_hello, &hl), PQC_OK);
-            CHECK(hl == 21 + 10 + encs[i] + 16);
+            CHECK(hl == 25 + 10 + encs[i] + 16);
             CHECK(g_hello[0] == 1 && g_hello[1] == 1 && g_hello[10] == schemes[i] && g_hello[11] == 1);
-            CHECK(g_hello[20] == 10 && memcmp(g_hello + 21, "meter-0042", 10) == 0);
-            CHECK(memcmp(pqc_session_id(&s), g_hello + 2, 8) == 0);
+            CHECK(g_hello[24] == 10 && memcmp(g_hello + 25, "meter-0042", 10) == 0);
+            /* the message session id is derived (HPKE export), not the random hello nonce */
+            CHECK(pqc_session_id(&s) != NULL && memcmp(pqc_session_id(&s), g_hello + 2, 8) != 0);
         }
     }
 }

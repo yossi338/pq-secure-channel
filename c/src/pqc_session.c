@@ -1,7 +1,8 @@
 /*
  * pqchannel session v1, device side (docs/PROTOCOL_SESSION.md, src/pqchannel/session.py).
  *
- * hello   = 0x01 | 0x01 | session_id(8) | kem_scheme(1) | auth(1) | t(8) | id_len(1) | device_id | enc | tag(16)
+ * hello   = 0x01 | 0x01 | nonce(8) | kem_scheme(1) | auth(1) | key_id(4) | t(8) | id_len(1) | device_id | enc | tag(16)
+ *           key_id = SHA-256(server_pk)[:4]; session_id = HPKE Export("pqchannel session id", 8)
  * message = 0x01 | type(1) | session_id(8) | counter(8) | AES-256-GCM(k_dir, 0^4 || counter, header || aad, payload)
  *
  * SPDX-License-Identifier: Apache-2.0
@@ -23,6 +24,7 @@
 static const uint8_t INFO[] = "pqchannel session v1";           /* + its terminating NUL */
 static const uint8_t EXP_UP[] = "pqchannel session up";
 static const uint8_t EXP_DOWN[] = "pqchannel session down";
+static const uint8_t EXP_SID[] = "pqchannel session id";
 
 static void put_u64(uint8_t *p, uint64_t v)
 {
@@ -160,7 +162,9 @@ int pqc_session_connect(pqc_session *s,
     const pqc_kem_info *kem = NULL;
     pqc_hpke_ctx hpke;
     pqc_slice info[2];
-    uint8_t sid[8], k_up[32], k_down[32], nonce[12];
+    uint8_t hello_nonce[8], sid[8], k_up[32], k_down[32], nonce[12];
+    pqc_sha256_ctx sha;
+    uint8_t digest[32];
     size_t prefix_len, need;
     int rc;
 
@@ -185,17 +189,22 @@ int pqc_session_connect(pqc_session *s,
         return PQC_ERR_BUFFER;
     }
 
-    if (rng(rng_ctx, sid, sizeof sid) != 0) {
+    if (rng(rng_ctx, hello_nonce, sizeof hello_nonce) != 0) {
         rc = PQC_ERR_RNG;
         goto fail;
     }
     hello[0] = VERSION;
     hello[1] = T_HELLO;
-    memcpy(hello + 2, sid, 8);
+    memcpy(hello + 2, hello_nonce, 8);
     hello[10] = kem->scheme;
     hello[11] = psk != NULL ? AUTH_PSK : AUTH_NONE;
-    put_u64(hello + 12, timestamp);
-    hello[20] = (uint8_t)device_id_len;
+    /* key_id = SHA-256(server public key incl. its 5-byte header)[:4] (public value) */
+    pqc_port_sha256_init(&sha);
+    pqc_port_sha256_update(&sha, server_pk, server_pk_len);
+    pqc_port_sha256_final(&sha, digest);
+    memcpy(hello + 12, digest, PQC_KEY_ID_LEN);
+    put_u64(hello + 16, timestamp);
+    hello[24] = (uint8_t)device_id_len;
     if (device_id_len)
         memcpy(hello + PQC_HELLO_FIXED_LEN, device_id, device_id_len);
 
@@ -211,6 +220,7 @@ int pqc_session_connect(pqc_session *s,
         goto fail;
     pqc_hpke_export(&hpke, EXP_UP, sizeof EXP_UP - 1, k_up, 32);
     pqc_hpke_export(&hpke, EXP_DOWN, sizeof EXP_DOWN - 1, k_down, 32);
+    pqc_hpke_export(&hpke, EXP_SID, sizeof EXP_SID - 1, sid, 8);   /* derived session id */
     pqc_wipe(&hpke, sizeof hpke);
 
     /* key-confirmation tag = AES-256-GCM(k_up, nonce 0, aad = prefix || enc, "") */
@@ -230,6 +240,8 @@ out:
     pqc_wipe(k_up, sizeof k_up);
     pqc_wipe(k_down, sizeof k_down);
     pqc_wipe(sid, sizeof sid);
+    pqc_wipe(hello_nonce, sizeof hello_nonce);
+    pqc_wipe(&sha, sizeof sha);
     pqc_burn_stack(PQC_BURN_CONNECT);   /* SHA-256 / AES / X25519 temporaries of the vendored code */
     return rc;
 }

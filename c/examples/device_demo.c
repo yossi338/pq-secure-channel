@@ -53,7 +53,7 @@ int main(void)
         return 1;
     }
     printf("pqchannel-c %s, X-Wing + PSK\n", PQC_VERSION_STRING);
-    printf("hello: %u bytes (21 + device_id %u + enc %u + tag 16)\n", (unsigned)hello_len,
+    printf("hello: %u bytes (25 + device_id %u + enc %u + tag 16)\n", (unsigned)hello_len,
            (unsigned)strlen(device_id), (unsigned)PQC_ENC_LEN_XWING);
     printf("session id: ");
     for (i = 0; i < 8; i++)

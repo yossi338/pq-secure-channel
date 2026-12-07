@@ -52,7 +52,9 @@ extern "C" {
 #define PQC_KEM_XWING      0x14  /* X-Wing = X25519 + ML-KEM-768 (hybrid, default) */
 #define PQC_KEM_MLKEM768   0x02  /* ML-KEM-768 (pq) */
 #define PQC_KEM_MLKEM1024  0x03  /* ML-KEM-1024 (pq) */
-#define PQC_KEM_X25519     0x04  /* DHKEM(X25519) - classical only, not post-quantum */
+#define PQC_KEM_X25519     0x04  /* DHKEM(X25519) - classical only, not post-quantum; the Python
+                                    SessionServer refuses such keys unless allow_classical=True
+                                    (tests only) */
 
 /* ---- sizes -------------------------------------------------------------------------------- */
 #define PQC_KEY_HEADER_LEN      5                 /* "PQ" 0x01 kind scheme */
@@ -62,7 +64,8 @@ extern "C" {
 #define PQC_SESSION_ID_LEN      8
 #define PQC_PSK_MIN_LEN         32
 #define PQC_DEVICE_ID_MAX_LEN   255
-#define PQC_HELLO_FIXED_LEN     21                /* bytes before device_id */
+#define PQC_KEY_ID_LEN          4                 /* SHA-256(server public key)[:4] in the hello */
+#define PQC_HELLO_FIXED_LEN     25                /* bytes before device_id */
 /* encapsulation (enc) lengths */
 #define PQC_ENC_LEN_XWING       1120
 #define PQC_ENC_LEN_MLKEM768    1088
@@ -70,14 +73,14 @@ extern "C" {
 #define PQC_ENC_LEN_X25519      32
 /* hello length for a given scheme enc length and device_id length */
 #define PQC_HELLO_LEN(enc_len, id_len) (PQC_HELLO_FIXED_LEN + (id_len) + (enc_len) + PQC_TAG_LEN)
-/* worst case over all supported schemes, with the longest device_id (1860 bytes) */
+/* worst case over all supported schemes, with the longest device_id (1864 bytes) */
 #define PQC_HELLO_MAX_LEN PQC_HELLO_LEN(PQC_ENC_LEN_MLKEM1024, PQC_DEVICE_ID_MAX_LEN)
 
 /*
  * Random number generator supplied by the caller. Must fill out[0..len) with bytes from a
  * cryptographically secure source (hardware TRNG, or a DRBG seeded from one) and return 0;
  * any other return value aborts the operation with PQC_ERR_RNG. Called only from
- * pqc_session_connect (8 bytes session id, then 32 or 64 bytes of KEM randomness).
+ * pqc_session_connect (8 bytes hello nonce, then 32 or 64 bytes of KEM randomness).
  */
 typedef int (*pqc_rng_fn)(void *ctx, uint8_t *out, size_t len);
 
@@ -159,7 +162,9 @@ int pqc_session_open(pqc_session *s,
 /* Zeroize the session (keys, counters). Safe to call on any pqc_session, connected or not. */
 void pqc_session_wipe(pqc_session *s);
 
-/* The session's 8-byte id (e.g. for logging / topic names), or NULL if not connected. */
+/* The session's 8-byte id as carried in every message header, or NULL if not connected. Since wire
+ * format v0.6.0 it is derived from the key exchange (HPKE Export "pqchannel session id"); it is not
+ * the random hello nonce (hello bytes 2..9). */
 const uint8_t *pqc_session_id(const pqc_session *s);
 
 /* sizeof(pqc_session), for FFI bindings. */

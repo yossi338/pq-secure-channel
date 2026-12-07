@@ -10,11 +10,11 @@ Status: **prototype, not externally reviewed**, no side-channel evaluation on re
 
 | | |
 |---|---|
-| KEMs | X-Wing (X25519 + ML-KEM-768, scheme 0x14, default), ML-KEM-768 (0x02), ML-KEM-1024 (0x03), DHKEM-X25519 (0x04, classical only) |
+| KEMs | X-Wing (X25519 + ML-KEM-768, scheme 0x14, default), ML-KEM-768 (0x02), ML-KEM-1024 (0x03), DHKEM-X25519 (0x04, classical only; the Python `SessionServer` refuses such keys unless `allow_classical=True`, tests only) |
 | HPKE suite | KEM of the key, HKDF-SHA256, AES-256-GCM (RFC 9180), `mode_base` or `mode_psk` |
 | Device auth | none, or per-device PSK (RFC 9180 `mode_psk`, `psk_id = device_id`) |
 | Clock | Unix timestamp in the hello, or 0 for devices without a clock |
-| Hello | 21 + len(device_id) + enc + 16 bytes (X-Wing, id "meter-0042": 1167 bytes) |
+| Hello | 25 + len(device_id) + enc + 16 bytes (X-Wing, id "meter-0042": 1171 bytes); wire format of pqchannel v0.6.0 |
 | Message | payload + 34 bytes |
 | Memory | no heap, no stdio; `pqc_session` is 104 bytes, caller-allocated |
 
@@ -50,7 +50,7 @@ pqc_session_wipe(&s);                                      /* zeroizes keys and 
 
 | Function | |
 |---|---|
-| `pqc_session_connect` | parse + check the server key, pick a random session id, HPKE-encapsulate, derive `k_up` / `k_down`, write the hello (with its key-confirmation tag) |
+| `pqc_session_connect` | parse + check the server key, pick a random 8-byte hello nonce, put `key_id = SHA-256(server_pk)[:4]` in the hello, HPKE-encapsulate, derive `k_up` / `k_down` and the session id (`Export("pqchannel session id", 8)`), write the hello (with its key-confirmation tag) |
 | `pqc_session_seal` | device -> server message, counters 1, 2, ... (0 was the hello tag); `PQC_ERR_LIMIT` after 2^48 |
 | `pqc_session_open` | server -> device message: version / direction / session id / counter checks, 64-message replay window (same rules as `session.py`), then AES-GCM |
 | `pqc_session_wipe` | zeroize (always safe) |
@@ -156,14 +156,14 @@ Cortex-M4, `zig cc -Os` (clang 19), `-DPQC_CONFIG_DEVICE_ONLY`:
 
 | | text | rodata |
 |---|---|---|
-| all objects compiled (`make cortex-m`, incl. both X25519 variants) | 26.7 KB | 2.5 KB |
-| linked firmware, `--gc-sections`, all four KEMs (`make cortex-m-link`) | 20.3 KB | ~1.2 KB |
-| linked firmware, X-Wing + ML-KEM-768 only (`-DPQC_CONFIG_NO_MLKEM1024 -DPQC_CONFIG_NO_X25519_ONLY`) | 18.2 KB | ~1.2 KB |
+| all objects compiled (`make cortex-m`, incl. both X25519 variants) | 26.8 KB | 2.6 KB |
+| linked firmware, `--gc-sections`, all four KEMs (`make cortex-m-link`) | 20.4 KB | ~1.2 KB |
+| linked firmware, X-Wing + ML-KEM-768 only (`-DPQC_CONFIG_NO_MLKEM1024 -DPQC_CONFIG_NO_X25519_ONLY`) | 18.3 KB | ~1.2 KB |
 
 Of which mlkem-native ~8.4 KB (ML-KEM-768 + 1024 + Keccak), X25519 (m31) 3.2 KB, AES-ct + GHASH 3 KB, SHA-256 1.7 KB, our code
 ~4.3 KB. No `.data` / `.bss` in the library.
 
-RAM: `pqc_session` 104 bytes; the hello buffer (1167 bytes for X-Wing with a 10-byte id); one
+RAM: `pqc_session` 104 bytes; the hello buffer (1171 bytes for X-Wing with a 10-byte id); one
 message buffer of payload + 34 bytes. **Stack** (measured on x86-64 with `make stack`, ML-KEM
 frames are arrays of `int16_t` and about the same on 32-bit targets; confirm on your MCU):
 
@@ -184,7 +184,7 @@ arena (not wired up here). Connect is a one-off per session; seal/open are cheap
 `pqc_rng_fn` must return bytes from a **cryptographically secure** source: the MCU's hardware
 TRNG (after its health tests), or a DRBG (e.g. CTR_DRBG / HMAC_DRBG) seeded from it. Never
 `rand()`, a fixed seed, a counter or uninitialised RAM: a predictable RNG reveals the session keys
-to anyone who records the hello. It is called twice per connect (8 bytes session id, then 64
+to anyone who records the hello. It is called twice per connect (8 bytes hello nonce, then 64
 bytes for X-Wing / 32 for ML-KEM and X25519) and never by seal/open. A non-zero return aborts the
 connect with `PQC_ERR_RNG`.
 

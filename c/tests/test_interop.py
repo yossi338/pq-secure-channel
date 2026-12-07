@@ -16,7 +16,9 @@ import pytest
 
 import pqc_ctypes as P
 from pqchannel import kem, session
-from pqchannel.errors import DecryptionError, InvalidSignatureError, ReplayError
+import hashlib
+
+from pqchannel.errors import DecryptionError, ReplayError
 
 DEVICE_KAT = Path(__file__).resolve().parent / "kat" / "device_hello_v1.json"
 KEMS = [("hybrid", None, 0x14), ("pq", "ML-KEM-768", 0x02), ("pq", "ML-KEM-1024", 0x03), ("off", None, 0x04)]
@@ -29,8 +31,9 @@ def keys():
 
 
 def make_server(kp, psk=None, clock=True):
+    # X25519-only keys are refused by the server unless allow_classical=True (tests only)
     return session.SessionServer(kp.private_key, device_psks={ID: psk} if psk else None,
-                                 max_hello_age=300 if clock else None)
+                                 max_hello_age=300 if clock else None, allow_classical=kp.public_key[4] == 0x04)
 
 
 @pytest.mark.parametrize("clock", [True, False], ids=["timestamp", "no-clock"])
@@ -46,7 +49,9 @@ def test_session_both_ways(clib, keys, scheme, auth, clock):
     assert len(hello) == clib.pqc_hello_len(kp.public_key, len(kp.public_key), len(ID))
     assert dev.rng_calls[0] == 8 and len(dev.rng_calls) == 2
     s = server.accept(hello)
-    assert s.authenticated == (psk is not None) and s.session_id == dev.session_id == hello[2:10]
+    assert s.authenticated == (psk is not None) and s.session_id == dev.session_id
+    assert dev.session_id != hello[2:10]                      # derived, not the hello nonce
+    assert hello[12:16] == hashlib.sha256(kp.public_key).digest()[:4] == session.key_id(kp.public_key)
     with pytest.raises(ReplayError):          # a hello is accepted once
         server.accept(hello)
 
@@ -154,12 +159,13 @@ def test_device_auth_failures(clib, keys):
     with pytest.raises(DecryptionError):
         server.accept(hello)
     # no PSK while the server requires device authentication
+    # (v0.6.0: every authentication failure is the same DecryptionError, no device-id oracle)
     hello = P.Device(clib).connect(kp.public_key, ID, timestamp=int(time.time()))
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         server.accept(hello)
     # unknown device id
     hello = P.Device(clib).connect(kp.public_key, b"meter-9999", psk=psk, timestamp=int(time.time()))
-    with pytest.raises(InvalidSignatureError):
+    with pytest.raises(DecryptionError):
         server.accept(hello)
     # stale timestamp / no timestamp against a server that requires one
     for t in (int(time.time()) - 3600, 0):
@@ -217,9 +223,10 @@ def test_device_vectors_against_python(clib):
         device_id = h(v["device_id"])
         hello = dev.connect(h(v["server_pk"]), device_id, psk=psk, timestamp=v["timestamp"])
         assert hello.hex() == v["hello"] and not rnd
-        server = session.SessionServer(h(v["server_sk"]), max_hello_age=None,
+        server = session.SessionServer(h(v["server_sk"]), max_hello_age=None, allow_classical=v["kem_scheme"] == 4,
                                        device_psks={device_id: psk} if psk else None)
         s = server.accept(hello)
+        assert s.session_id == dev.session_id == h(v["session_id"]) and hello[12:16].hex() == v["key_id"]
         for m in v["messages"]:
             if m["direction"] == "up":
                 assert dev.seal(h(m["payload"]), h(m["aad"])).hex() == m["message"]

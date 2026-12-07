@@ -228,6 +228,9 @@ static void test_session_vectors(void)
         uint8_t *info = unhex(KAT_INFO_PREFIX, &info_len);
         size_t eul, edl;
         uint8_t *exp_up = unhex(KAT_EXPORT_UP, &eul), *exp_down = unhex(KAT_EXPORT_DOWN, &edl);
+        size_t esl;
+        uint8_t *exp_sid = unhex(KAT_EXPORT_SID, &esl), k3[8];
+        uint8_t *hnonce = unhex(v->hello_nonce, NULL), *kid = unhex(v->key_id, NULL);
         uint8_t ss[32], k1[32], k2[32], tag[16], nonce[12] = { 0 };
         uint8_t scheme = 0;
         pqc_slice is[2];
@@ -246,13 +249,23 @@ static void test_session_vectors(void)
         /* a signed hello carries the signature after the tag; the device side never produces one */
         CHECK(v->is_signed ? hello_len > pqc_hello_len(pk, pk_len, id_len) : hello_len == pqc_hello_len(pk, pk_len, id_len));
         CHECK(hello[0] == 1 && hello[1] == 1 && hello[10] == v->scheme && hello[11] == v->psk_auth);
-        CHECK_MEM(hello + 2, sid, 8);
-        CHECK(hello[20] == id_len);
-        CHECK_MEM(hello + 21, id, id_len);
-        CHECK(((uint64_t)hello[12] << 56 | (uint64_t)hello[13] << 48 | (uint64_t)hello[14] << 40 |
-               (uint64_t)hello[15] << 32 | (uint64_t)hello[16] << 24 | (uint64_t)hello[17] << 16 |
-               (uint64_t)hello[18] << 8 | hello[19]) == v->timestamp);
-        enc_start = 21 + id_len;
+        /* 0x01 | 0x01 | nonce(8) | scheme | auth | key_id(4) | t(8) | id_len | device_id | enc | tag */
+        CHECK_MEM(hello + 2, hnonce, 8);
+        {
+            pqc_sha256_ctx sha;
+            uint8_t dg[32];
+            pqc_port_sha256_init(&sha);
+            pqc_port_sha256_update(&sha, pk, pk_len);
+            pqc_port_sha256_final(&sha, dg);
+            CHECK_MEM(hello + 12, dg, 4);
+            CHECK_MEM(hello + 12, kid, 4);
+        }
+        CHECK(hello[24] == id_len);
+        CHECK_MEM(hello + 25, id, id_len);
+        CHECK(((uint64_t)hello[16] << 56 | (uint64_t)hello[17] << 48 | (uint64_t)hello[18] << 40 |
+               (uint64_t)hello[19] << 32 | (uint64_t)hello[20] << 24 | (uint64_t)hello[21] << 16 |
+               (uint64_t)hello[22] << 8 | hello[23]) == v->timestamp);
+        enc_start = 25 + id_len;
         enc_end = enc_start + kem->enc_len;
 
         CHECK(sk[3] == 0x02 && sk[4] == v->scheme);
@@ -265,6 +278,8 @@ static void test_session_vectors(void)
         pqc_hpke_export(&ctx, exp_down, edl, k2, 32);
         CHECK_MEM(k1, kup, 32);
         CHECK_MEM(k2, kdown, 32);
+        pqc_hpke_export(&ctx, exp_sid, esl, k3, 8);   /* derived session id */
+        CHECK_MEM(k3, sid, 8);
         CHECK_RC(pqc_port_aes_gcm(1, kup, 32, nonce, hello, enc_end, NULL, 0, NULL, 0, tag), 0);
         CHECK_MEM(tag, hello + enc_end, 16);
 
@@ -300,7 +315,7 @@ static void test_session_vectors(void)
         pqc_session_wipe(&s);
         CHECK(pqc_session_id(&s) == NULL);
         free(hello); free(sk); free(pk); free(id); free(psk); free(sid); free(kup); free(kdown); free(info);
-        free(exp_up); free(exp_down);
+        free(exp_up); free(exp_down); free(exp_sid); free(hnonce); free(kid);
     }
     printf("  session v1: %d vectors\n", (int)(sizeof KAT_SESSIONS / sizeof KAT_SESSIONS[0]));
 }
@@ -327,6 +342,13 @@ static void test_device_vectors(void)
         CHECK(r.pos == rnd_len);
         CHECK(hl == hello_len);
         CHECK_MEM(out, hello, hello_len);
+        {
+            uint8_t *dsid = unhex(v->session_id, NULL);
+            CHECK(pqc_session_id(&s) != NULL);
+            if (pqc_session_id(&s) != NULL)
+                CHECK_MEM(pqc_session_id(&s), dsid, 8);
+            free(dsid);
+        }
         for (j = 0; j < (size_t)v->n_msg; j++) {
             const kat_msg *m = &KAT_DEVICE_MSGS[v->first_msg + j];
             size_t aad_len, pl_len, msg_len, out_len;

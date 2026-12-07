@@ -24,18 +24,20 @@ def main():
         for m in v["messages"]:
             msgs.append("  { %d, %du, %s, %s, %s }" % (1 if m["direction"] == "up" else 0, m["counter"],
                                                       c_str(m["aad"]), c_str(m["payload"]), c_str(m["message"])))
-        vecs.append("  { %s, %d, %d, %d, %du, %s, %s, %s, %s, %s, %s, %s, %s, %d, %d }" % (
+        vecs.append("  { %s, %d, %d, %d, %du, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %d, %d }" % (
             c_str(v["name"].replace('"', "'")), v["kem_scheme"], 1 if v["auth"] == "psk" else 0,
             1 if v["signed"] else 0, v["timestamp"], c_str(v["server_sk"]), c_str(v["server_pk"]),
             c_str(v["device_id"]), c_str(v["psk"]), c_str(v["session_id"]), c_str(v["hello"]),
-            c_str(v["k_up"]), c_str(v["k_down"]), first, len(v["messages"])))
+            c_str(v["k_up"]), c_str(v["k_down"]), c_str(v["hello_nonce"]), c_str(v["key_id"]),
+            first, len(v["messages"])))
     lines += ["typedef struct { int up; uint32_t counter; const char *aad, *payload, *message; } kat_msg;",
               "typedef struct { const char *name; int scheme, psk_auth, is_signed; uint32_t timestamp;",
-              "  const char *server_sk, *server_pk, *device_id, *psk, *session_id, *hello, *k_up, *k_down;",
+              "  const char *server_sk, *server_pk, *device_id, *psk, *session_id, *hello, *k_up, *k_down, *hello_nonce, *key_id;",
               "  int first_msg, n_msg; } kat_session;",
               "static const char *const KAT_INFO_PREFIX = %s;" % c_str(doc["info_prefix"]),
               "static const char *const KAT_EXPORT_UP = %s;" % c_str(doc["export_up"]),
               "static const char *const KAT_EXPORT_DOWN = %s;" % c_str(doc["export_down"]),
+              "static const char *const KAT_EXPORT_SID = %s;" % c_str(doc["export_session_id"]),
               "static const kat_msg KAT_MSGS[] = {", ",\n".join(msgs), "};",
               "static const kat_session KAT_SESSIONS[] = {", ",\n".join(vecs), "};", ""]
 
@@ -93,11 +95,11 @@ def main():
             for m in v["messages"]:
                 dm.append("  { %d, %du, %s, %s, %s }" % (1 if m["direction"] == "up" else 0, m["counter"],
                                                         c_str(m["aad"]), c_str(m["payload"]), c_str(m["message"])))
-            dv.append("  { %s, %s, %s, %s, %s, %du, %d, %d }" % (
+            dv.append("  { %s, %s, %s, %s, %s, %s, %du, %d, %d }" % (
                 c_str(v["server_pk"]), c_str(v["device_id"]), c_str(v["psk"]), c_str(v["rng"]),
-                c_str(v["hello"]), v["timestamp"], first, len(v["messages"])))
+                c_str(v["hello"]), c_str(v["session_id"]), v["timestamp"], first, len(v["messages"])))
         lines += ["#define KAT_HAVE_DEVICE 1",
-                  "typedef struct { const char *server_pk, *device_id, *psk, *rng, *hello; uint32_t timestamp;",
+                  "typedef struct { const char *server_pk, *device_id, *psk, *rng, *hello, *session_id; uint32_t timestamp;",
                   "  int first_msg, n_msg; } kat_device;",
                   "static const kat_msg KAT_DEVICE_MSGS[] = {", ",\n".join(dm), "};",
                   "static const kat_device KAT_DEVICE[] = {", ",\n".join(dv), "};", ""]
