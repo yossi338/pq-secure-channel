@@ -92,6 +92,24 @@ jobs:
       - run: pip install -e ".[mqtt-demo]"
       - run: python -m demo.iot.mqtt_demo
 
+  device-emulation:
+    name: device emulation (C port on Cortex-M4/M3 under QEMU, live MQTT session)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi qemu-system-arm mosquitto libglib2.0-dev
+      - run: pip install -e ".[mqtt-demo]" paho-mqtt
+      - name: fetch pinned third-party sources (commits checked)
+        run: sh fetch_deps.sh
+        working-directory: firmware
+      - name: KATs on host, Cortex-M4 and Cortex-M3; benchmark; size; live session + impostor
+        run: make all-checks
+        working-directory: firmware
+
   min-deps:
     name: tests with the minimum supported cryptography (49.0.0)
     runs-on: ubuntu-latest
