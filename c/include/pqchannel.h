@@ -118,7 +118,9 @@ size_t pqc_hello_len(const uint8_t *server_pk, size_t server_pk_len, size_t devi
  * hello         output buffer, hello_cap >= pqc_hello_len(...); *hello_len receives the length
  *               (or the length needed, with PQC_ERR_BUFFER).
  *
- * On error the session is left wiped (not connected) and the hello buffer is zeroed.
+ * On error the session is left wiped (not connected). If randomness or key material was already used
+ * (any error other than PQC_ERR_ARG, PQC_ERR_KEY or PQC_ERR_BUFFER) the hello buffer is zeroed; for
+ * those three errors nothing has been written to it.
  * Stack: see c/README.md (dominated by ML-KEM encapsulation).
  */
 int pqc_session_connect(pqc_session *s,
@@ -144,7 +146,9 @@ int pqc_session_seal(pqc_session *s,
 /*
  * Verify and decrypt one server -> device ("down") message. Checks version, direction, session id,
  * then the replay window (64 messages, reordering inside the window accepted), then the tag.
- * *out_len = msg_len - PQC_MESSAGE_OVERHEAD. On any error nothing is accepted and out is zeroed.
+ * *out_len = msg_len - PQC_MESSAGE_OVERHEAD. On any error nothing is accepted. Decryption happens in
+ * out before the tag is checked (needed for in-place use); on PQC_ERR_AUTH out is wiped before
+ * returning. On PQC_ERR_MALFORMED, PQC_ERR_REPLAY or PQC_ERR_BUFFER nothing is written to out.
  * In-place use is allowed with out == msg + PQC_HEADER_LEN; otherwise no overlap.
  */
 int pqc_session_open(pqc_session *s,

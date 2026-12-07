@@ -182,6 +182,13 @@ static void test_messages(void)
     /* seal: counters 1, 2, ...; buffer checks; in-place */
     CHECK_RC(pqc_session_seal(&s, pl, 10, NULL, 0, out, 43, &ol), PQC_ERR_BUFFER);
     CHECK(ol == 44);
+    /* review: payload_len + overhead must never wrap (32-bit size_t), and too long is ARG, not BUFFER;
+       the buffers are never touched for these lengths */
+    CHECK_RC(pqc_session_seal(&s, pl, SIZE_MAX - 10, NULL, 0, out, sizeof out, &ol), PQC_ERR_ARG);
+    CHECK(ol == 0);
+    CHECK_RC(pqc_session_seal(&s, pl, SIZE_MAX - PQC_MESSAGE_OVERHEAD + 1, NULL, 0, out, sizeof out, &ol), PQC_ERR_ARG);
+    CHECK_RC(pqc_session_open(&s, msg, SIZE_MAX, NULL, 0, out, sizeof out, &ol), PQC_ERR_MALFORMED);
+    CHECK(ol == 0);
     CHECK_RC(pqc_session_seal(&s, pl, 10, NULL, 0, out, 44, &ol), PQC_OK);
     CHECK(ol == 44 && out[1] == 2 && out[17] == 1);
     memcpy(msg, out, ol);

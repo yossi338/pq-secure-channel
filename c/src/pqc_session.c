@@ -57,7 +57,8 @@ static void move_bytes(uint8_t *dst, const uint8_t *src, size_t n)
 
     if (dst == src || n == 0)
         return;
-    if (dst < src) {
+    /* compare addresses as integers: relational comparison of unrelated pointers is undefined in C */
+    if ((uintptr_t)dst < (uintptr_t)src) {
         for (i = 0; i < n; i++)
             dst[i] = src[i];
     } else {
@@ -247,8 +248,8 @@ int pqc_session_seal(pqc_session *s,
     *out_len = 0;
     if (s->priv_magic != SESSION_MAGIC)
         return PQC_ERR_STATE;
-    if ((uint64_t)payload_len > GCM_MAX_LEN)
-        return PQC_ERR_ARG;
+    if ((uint64_t)payload_len > GCM_MAX_LEN || payload_len > SIZE_MAX - PQC_MESSAGE_OVERHEAD)
+        return PQC_ERR_ARG;   /* second test: payload_len + overhead must not wrap on 32-bit size_t */
     if (out_cap < PQC_MESSAGE_OVERHEAD || out_cap - PQC_MESSAGE_OVERHEAD < payload_len) {
         *out_len = payload_len + PQC_MESSAGE_OVERHEAD;
         return PQC_ERR_BUFFER;
@@ -313,6 +314,8 @@ int pqc_session_open(pqc_session *s,
     if (msg_len < PQC_MESSAGE_OVERHEAD)
         return PQC_ERR_MALFORMED;
     ct_len = msg_len - PQC_MESSAGE_OVERHEAD;
+    if ((uint64_t)ct_len > GCM_MAX_LEN)
+        return PQC_ERR_MALFORMED;   /* never let the 32-bit GCM block counter wrap */
     if (out == NULL && ct_len != 0)
         return PQC_ERR_ARG;
     if (out_cap < ct_len) {

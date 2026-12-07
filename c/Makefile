@@ -26,7 +26,7 @@ CFLAGS_STRICT := -std=c99 -Wall -Wextra -Werror -Wpedantic -Wshadow -Wcast-qual 
 CFLAGS_TP     := -std=c99 -Wall -Wno-unused-function
 # BearSSL: portable byte-wise (de)coding, no unaligned word access (UB in C, UBSan flags it)
 CONFIG_DEFS   := -DBR_LE_UNALIGNED=0 -DBR_BE_UNALIGNED=0
-CFLAGS_COMMON := $(OPT) -fPIC -ffunction-sections -fdata-sections $(CONFIG_DEFS) $(INCLUDES) $(EXTRA_CFLAGS)
+CFLAGS_COMMON := $(OPT) -fPIC -ffunction-sections -fdata-sections -fno-strict-aliasing $(CONFIG_DEFS) $(INCLUDES) $(EXTRA_CFLAGS)
 
 OUR_SRC := src/pqc_util.c src/pqc_kdf.c src/pqc_kem.c src/pqc_hpke.c src/pqc_session.c src/pqc_port_default.c
 TP_SRC  := src/pqc_mlkem.c \
@@ -98,7 +98,7 @@ asan:
 
 # ---- freestanding Cortex-M4 compile check (zig cc from PyPI: pip install ziglang) -------------
 ZIGCC     ?= $(PYTHON) -m ziglang cc
-MCU_FLAGS ?= -target thumb-freestanding-eabi -mcpu=cortex_m4 -Os -ffreestanding \
+MCU_FLAGS ?= -target thumb-freestanding-eabi -mcpu=cortex_m4 -Os -ffreestanding -fno-strict-aliasing \
              -fno-unwind-tables -fno-asynchronous-unwind-tables -ffunction-sections -fdata-sections -isystem port/freestanding
 MCU_DEFS  ?= -DPQC_CONFIG_DEVICE_ONLY
 MCU_BUILD := $(BUILD)/cortex-m4

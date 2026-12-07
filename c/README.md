@@ -195,7 +195,10 @@ connect with `PQC_ERR_RNG`.
   bitsliced AES; constant-time GHASH, X25519 and ML-KEM in the vendored code. Comparisons of
   public values (header bytes, session id, counters) are ordinary.
 * Temporaries are zeroized with a `memset` called through a volatile function pointer;
-  `pqc_session_wipe` zeroizes the session; on any error the hello / output buffer is zeroed. The
+  `pqc_session_wipe` zeroizes the session. A failed connect zeroes the hello once randomness or keys
+  were used (argument, key and buffer-size errors return before anything is written). `open` decrypts
+  into the output buffer before checking the tag and wipes it if the tag fails; malformed, replayed
+  and too-small-buffer messages are rejected before anything is written. The
   vendored BearSSL code does not clear its stack frames, so after each call the library scrubs
   the stack area below it (`PQC_CONFIG_BURN_STACK`, best effort: C gives no guarantee about where
   the compiler keeps copies). mlkem-native zeroizes its own intermediates.
