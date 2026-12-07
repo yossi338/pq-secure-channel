@@ -286,9 +286,51 @@ def test_unauthenticated_hellos_share_one_quota(server_keys):
     srv = session.SessionServer(server_keys.private_key, max_sessions_per_device=2)
     for i in range(10):
         srv.accept(session.DeviceSession.connect(server_keys.public_key, b"claims-%d" % i)[1])
-    # unauthenticated device ids are claims, not identities: they are counted per claimed id,
-    # but can never push out an authenticated device's sessions (separate buckets)
+    # unauthenticated device ids are claims, not identities: they are counted per claimed id
+    # (and all together by max_unauthenticated_sessions); they never push out authenticated sessions
     assert len(srv) == 10
+
+
+def test_unauthenticated_flood_cannot_evict_authenticated_sessions(server_keys):
+    import os
+    psk = os.urandom(32)
+    srv = session.SessionServer(server_keys.private_key, device_psks={b"meter": psk},
+                                require_device_auth=False, max_sessions=4)
+    dev, hello = session.DeviceSession.connect(server_keys.public_key, b"meter", psk=psk)
+    srv.accept(hello)
+    for i in range(50):                         # flood with ever-new claimed ids
+        srv.accept(session.DeviceSession.connect(server_keys.public_key, b"spoof-%d" % i)[1])
+    assert len(srv) == 4
+    assert srv.open(dev.seal(b"still here"))[1] == b"still here"
+
+
+def test_unauthenticated_hello_refused_when_full_of_authenticated(server_keys):
+    import os
+    psks = {b"d%d" % i: os.urandom(32) for i in range(3)}
+    srv = session.SessionServer(server_keys.private_key, device_psks=psks, require_device_auth=False,
+                                max_sessions=3)
+    devs = []
+    for did, psk in psks.items():
+        d, h = session.DeviceSession.connect(server_keys.public_key, did, psk=psk)
+        srv.accept(h)
+        devs.append(d)
+    with pytest.raises(session.SessionLimitError):
+        srv.accept(session.DeviceSession.connect(server_keys.public_key, b"anon")[1])
+    assert len(srv) == 3 and all(srv.open(d.seal(b"x"))[1] == b"x" for d in devs)
+    # an authenticated hello still gets in, displacing the oldest authenticated session
+    d, h = session.DeviceSession.connect(server_keys.public_key, b"d0", psk=psks[b"d0"])
+    srv.accept(h)
+    assert srv.open(d.seal(b"y"))[1] == b"y"
+
+
+def test_max_unauthenticated_sessions_caps_all_claimed_ids(server_keys):
+    srv = session.SessionServer(server_keys.private_key, max_unauthenticated_sessions=5)
+    for i in range(20):
+        srv.accept(session.DeviceSession.connect(server_keys.public_key, b"c%d" % i)[1])
+    assert len(srv) == 5
+    off = session.SessionServer(server_keys.private_key, max_unauthenticated_sessions=0)
+    with pytest.raises(session.SessionLimitError):
+        off.accept(session.DeviceSession.connect(server_keys.public_key, b"c")[1])
 
 
 def test_hello_errors_do_not_reveal_which_devices_exist(server_keys):
