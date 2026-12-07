@@ -39,8 +39,9 @@ CI runs the same in the job "pqchannel-c on QEMU".
 | `startup.c`, `mps2.ld` | bare-metal startup (vector table, stack painting, semihosting argv), linker script |
 | `e2e_mqtt.py` | orchestrates Mosquitto, the Python server, QEMU and the UART<->MQTT bridge, plus the spy |
 
-The startup code, UART driver, linker script and MQTT harness started as the reference port in
-pull request #4, adapted here to drive `pqchannel-c` instead of a second C implementation.
+The startup code, UART driver, linker script and MQTT harness are adapted from the independent device
+port in [`firmware/`](../../firmware/README.md) (pull request #4). Both run in CI, so the two C
+implementations are checked on the same emulated boards against the same server.
 
 ## Limits
 
