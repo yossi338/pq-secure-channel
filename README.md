@@ -427,6 +427,16 @@ docs/            PROTOCOL_PQC2.md, PROTOCOL_SESSION.md, KEY_MANAGEMENT.md, PQ_TL
   library plus the small bundle format; no SDK yet.
 - **TLS still matters:** PQC-2 is not a replacement for hybrid PQ TLS.
 
+## How this project is built
+
+Most of the code, tests and documentation in this repository were written with an AI assistant
+(Anthropic's Claude), directed and reviewed by the maintainers; commits made that way name Claude as
+author or co-author. The safeguards are the same for every change, whoever wrote it: no home-made
+primitives, official test vectors, interoperability tests against independent implementations,
+fuzzing, sanitizers and CI on every pull request ([CONTRIBUTING.md](CONTRIBUTING.md)). None of that
+replaces an independent cryptographic review, which is one more reason not to use this in
+production before one ([docs/reviews/EXTERNAL_REVIEW_SCOPE.md](docs/reviews/EXTERNAL_REVIEW_SCOPE.md)).
+
 ## Security
 
 Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).

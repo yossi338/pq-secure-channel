@@ -387,6 +387,15 @@ mqtt.publish("dev/meter-0042/down", s.seal(b'{"interval": 60}', aad=b"dev/meter-
   הפשוט, אבל אין עדיין ספרייה מוכנה.
 - **ה־TLS עדיין חשוב:** ‏PQC-2 לא מחליף TLS היברידי פוסט־קוונטי.
 
+## איך הפרויקט נבנה
+
+רוב הקוד, הבדיקות והתיעוד בריפו נכתבו בעזרת עוזר בינה מלאכותית (Claude של Anthropic), בהכוונה ובבדיקה של
+המתחזקים. ב־commits שנעשו כך Claude מופיע ככותב או ככותב שותף. אמצעי הבקרה זהים לכל שינוי, לא משנה מי כתב
+אותו: בלי פרימיטיבים קריפטוגרפיים שפיתחנו בעצמנו, וקטורי בדיקה רשמיים, בדיקות תאימות מול מימושים עצמאיים,
+fuzzing,‏ sanitizers ו־CI בכל pull request ([CONTRIBUTING.md](CONTRIBUTING.md)). שום דבר מזה לא מחליף סקירה
+קריפטוגרפית בלתי תלויה, וזו עוד סיבה לא להשתמש בפרויקט בייצור לפני שתהיה כזו
+([docs/reviews/EXTERNAL_REVIEW_SCOPE.md](docs/reviews/EXTERNAL_REVIEW_SCOPE.md)).
+
 ## אבטחה
 
 דיווח על חולשות רק בערוץ פרטי: ראו [SECURITY.md](SECURITY.md). תרומה לפרויקט: [CONTRIBUTING.md](CONTRIBUTING.md).
