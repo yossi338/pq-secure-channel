@@ -6,13 +6,13 @@
 
 [Hebrew / עברית](README.he.md) · [PQC-2 spec](docs/PROTOCOL_PQC2.md) · [IoT sessions](docs/PROTOCOL_SESSION.md) · [Key management / HSM](docs/KEY_MANAGEMENT.md) · [PQ TLS](docs/PQ_TLS.md) · [Architecture](docs/ARCHITECTURE.md) · [Slides](docs/architecture.html) · [Changelog](CHANGELOG.md)
 
-> ⚠️ **Status: proof of concept (v0.5).** All algorithms come from vetted implementations
+> ⚠️ **Status: proof of concept (v0.6).** All algorithms come from vetted implementations
 > (OpenSSL through [`cryptography`](https://cryptography.io); the JDK for the Java client) and are
 > checked against official test vectors in CI. Since v0.3 the hybrid KEMs, the envelope format and
 > the secure channel are **published standards** (X-Wing, HPKE RFC 9180, Oblivious HTTP RFC 9458,
 > Binary HTTP RFC 9292), verified for interoperability against an independent implementation. The
 > thin pqchannel profile on top (signed key bundle, replay/idempotency rules, client authentication)
-> and the compact IoT session protocol (new in v0.4/v0.5) have **not** had an external
+> and the compact IoT session protocol (new in v0.4 to v0.6) have **not** had an external
 > cryptographic review yet: see
 > [docs/reviews/EXTERNAL_REVIEW_SCOPE.md](docs/reviews/EXTERNAL_REVIEW_SCOPE.md). Do not use in
 > production before that.
@@ -439,6 +439,16 @@ docs/            PROTOCOL_PQC2.md, PROTOCOL_SESSION.md, KEY_MANAGEMENT.md, PQ_TL
 - **Clients:** Python and Java. .NET, Node, Go, Swift and Kotlin can use any OHTTP + X-Wing HPKE
   library plus the small bundle format; no SDK yet.
 - **TLS still matters:** PQC-2 is not a replacement for hybrid PQ TLS.
+
+## How this project is built
+
+Most of the code, tests and documentation in this repository were written with an AI assistant
+(Anthropic's Claude), directed and reviewed by the maintainers; commits made that way name Claude as
+author or co-author. The safeguards are the same for every change, whoever wrote it: no home-made
+primitives, official test vectors, interoperability tests against independent implementations,
+fuzzing, sanitizers and CI on every pull request ([CONTRIBUTING.md](CONTRIBUTING.md)). None of that
+replaces an independent cryptographic review, which is one more reason not to use this in
+production before one ([docs/reviews/EXTERNAL_REVIEW_SCOPE.md](docs/reviews/EXTERNAL_REVIEW_SCOPE.md)).
 
 ## Security
 
