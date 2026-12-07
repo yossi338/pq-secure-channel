@@ -34,7 +34,7 @@ from .errors import (
 from .kem import KeyPair
 from .keys import load_identity, load_public_identity, save_identity
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 # HTTP-specific classes are loaded on first use, so the core works without httpx / fastapi installed.
 _LAZY = {

@@ -6,7 +6,7 @@
 
   <groupId>dev.pqchannel</groupId>
   <artifactId>pqchannel-client</artifactId>
-  <version>0.5.0</version>
+  <version>0.6.0</version>
   <packaging>jar</packaging>
   <name>pqchannel Java client (PQC-2: Oblivious HTTP + X-Wing)</name>
   <description>Post-quantum OHTTP client for the pqchannel gateway. JDK 25+, no third-party dependencies.</description>
