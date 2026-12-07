@@ -169,8 +169,10 @@ a held receipt: save the header value to a file and run
 only. Default **fail-closed**: the client gets inner `503` with `pq-error: receipt_unavailable` instead
 of the upstream response. Be aware that **the upstream call has already happened** at that point:
 fail-closed means "the gateway does not claim success it cannot prove", not "the request was not
-executed". Clients must treat `receipt_unavailable` as "outcome unknown" for non-idempotent requests
-(a retry with the same request id is refused as `duplicate_request` within the replay window).
+executed". The inner response carries `pq-upstream-status` with the upstream's status code, and the Python
+client raises `ReceiptUnavailableError` (with `.upstream_status`) instead of returning a plain 503, so
+calling code does not mistake it for "not done" and resend it under a new request id. A retry with the
+same request id is refused as `duplicate_request` within the replay window.
 `receipt_fail_open=True` returns the upstream response without `pq-receipt`; availability is kept but
 that request has no proof.
 
@@ -197,6 +199,8 @@ pqchannel receipts verify-one --receipt r.json|r.b64 --pin signer.pub.json [--co
   records may share a timestamp. Use an
   RFC 3161 timestamp or similar on checkpoints if third-party time evidence is needed.
 * Tail truncation is only detectable against an external anchor (section 5).
+* With a key file (`--signer`, `--signer-env`) the signing key sits on the gateway host next to the
+  log, and whoever takes the host can forge receipts; `ohttp-serve` prints a warning in that case.
 * A key compromise lets the attacker forge receipts with any time. Keep the signer in an HSM
   (`--signer-cmd`), rotate by starting a new log, and archive the public key with the log. There is
   no in-log key rotation or revocation.

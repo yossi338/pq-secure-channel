@@ -6,6 +6,18 @@ public release on, every change lands as its own commit in a pull request, with 
 
 ## Unreleased
 
+- **Fleet tools and receipts hardening** (security review, medium findings 5 and 6):
+  - Fleet signer rotation and revocation: devices accept several pinned keys (`--pin` repeatable), and
+    a policy may carry `signers`, which replaces the device's trusted keys from then on (kept in the
+    state file). Policies without it are unchanged.
+  - Policy serials are capped at 2^53 - 1, and a device rejects a policy that skips more than
+    `max_serial_step` (default 1,000,000) ahead (`serial_jump`), so one bad policy cannot block all
+    later ones.
+  - The device agent refuses a state file that group or others can write (POSIX).
+  - Receipts: when the upstream ran but no receipt could be issued, the inner 503 now carries
+    `pq-upstream-status`, and the Python client raises `ReceiptUnavailableError` instead of returning a
+    503, so callers do not resend a non-idempotent request. `ohttp-serve` warns when the receipt key
+    is a file on the gateway host.
 - **Forward-secret session handshake (optional)** (`session.DeviceHandshake`, docs/PROTOCOL_SESSION.md
   section 4a): the device adds an ephemeral KEM public key to the hello (type 0x04); the server answers
   with an ack (type 0x05) that encapsulates to it under HPKE `mode_psk`, with a PSK only the holder of

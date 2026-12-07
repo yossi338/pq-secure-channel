@@ -38,6 +38,18 @@ from .ohttp import MEDIA_REQUEST, KeyBundle, KeyConfig, PendingRequest
 from .pqc2 import CLIENT_AUTH_CONTEXT, H_CLIENT_ID, H_CLIENT_SIG, H_REQUEST_ID, H_TIMESTAMP, client_auth_message
 
 
+class ReceiptUnavailableError(PQCError):
+    """The gateway forwarded the request (it WAS executed upstream) but could not issue a receipt.
+    Do not resend it as a new request: for non-idempotent methods that would repeat the action.
+    ``upstream_status``: the upstream's HTTP status, if the gateway reported it."""
+
+    def __init__(self, upstream_status: int | None):
+        self.upstream_status = upstream_status
+        super().__init__("request was executed upstream"
+                         + (f" (HTTP {upstream_status})" if upstream_status is not None else "")
+                         + " but the gateway could not issue a receipt; do not resend it")
+
+
 class DuplicateRequestError(ReplayError):
     """The gateway already received a request with this id. It was NOT executed a second time,
     but the first attempt may have been executed."""
@@ -136,6 +148,9 @@ class OHTTPClient:
         err = resp.header("pq-error")
         if err == "duplicate_request":
             raise DuplicateRequestError("gateway already processed this request id; it was not executed again")
+        if err == "receipt_unavailable":
+            up = resp.header("pq-upstream-status")
+            raise ReceiptUnavailableError(int(up) if up and up.isdigit() else None)
         return PQResponse(resp.status, httpx.Headers(resp.headers), resp.content)
 
     def get(self, path: str, **kw) -> PQResponse:

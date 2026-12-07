@@ -460,9 +460,12 @@ class _Broken:
 
 
 def test_gateway_receipt_failure_fail_closed_and_open(caplog):
-    r = GW(receipts=_Broken()).client().get("/api/accounts/1001")
-    assert r.status_code == 503 and r.headers["pq-error"] == "receipt_unavailable"
-    assert "Israel" not in r.text and "secret" not in r.text and "secret" not in caplog.text
+    from pqchannel.ohttp_client import ReceiptUnavailableError
+    with pytest.raises(ReceiptUnavailableError) as e:
+        GW(receipts=_Broken()).client().get("/api/accounts/1001")
+    # the client learns the request WAS executed, so it does not resend it under a new request id
+    assert e.value.upstream_status == 200 and "do not resend" in str(e.value)
+    assert "Israel" not in str(e.value) and "secret" not in str(e.value) and "secret" not in caplog.text
     r = GW(receipts=_Broken(), fail_open=True).client().get("/api/accounts/1001")
     assert r.status_code == 200 and "pq-receipt" not in r.headers and "pq-receipt-record" not in r.headers
 
