@@ -50,7 +50,8 @@ def cmd_serve(a):
         identity, upstream_url=a.upstream, session_ttl=a.session_ttl,
         allowed_prefixes=tuple(a.allow_prefix or ["/"]),
         allowed_methods=tuple(a.allow_method or DEFAULT_METHODS),
-        max_message_bytes=a.max_body, handshake_rate=a.handshake_rate, max_sessions=a.max_sessions)
+        max_message_bytes=a.max_body, handshake_rate=a.handshake_rate, max_sessions=a.max_sessions,
+        trusted_proxies=a.trusted_proxy or ())
     print(f"PQC-1 gateway -> upstream {a.upstream}  (allowed paths: {', '.join(a.allow_prefix or ['/'])})")
     print(f"server fingerprint: {identity.public().fingerprint()}")
     uvicorn.run(app, host=a.host, port=a.port, ssl_certfile=a.tls_cert, ssl_keyfile=a.tls_key, log_level="warning")
@@ -143,6 +144,9 @@ def cmd_ohttp_serve(a):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     keys = GatewayKeys(a.keyring, a.bundle)
     clients = ClientRegistry.load(a.clients) if a.clients else None
+    if a.require_client_auth and a.allow_unsigned:
+        raise SystemExit("--require-client-auth and --allow-unsigned contradict each other")
+    require_auth = bool(clients and clients.clients) and not a.allow_unsigned
     receipts = None
     if a.receipts_log:
         from .receipts import ReceiptLog
@@ -154,14 +158,14 @@ def cmd_ohttp_serve(a):
                   "(docs/RECEIPTS.md).", file=sys.stderr)
         receipts = ReceiptLog(a.receipts_log, signer, fsync=not a.receipts_no_fsync)
     app = create_ohttp_gateway_app(
-        keys, upstream_url=a.upstream, clients=clients, require_client_auth=a.require_client_auth,
+        keys, upstream_url=a.upstream, clients=clients, require_client_auth=require_auth or a.require_client_auth,
         allowed_prefixes=tuple(a.allow_prefix or ["/"]), allowed_methods=tuple(a.allow_method or DEFAULT_METHODS),
         max_message_bytes=a.max_body, window=a.window, rate=a.rate,
-        receipts=receipts, receipt_fail_open=a.receipts_fail_open)
+        receipts=receipts, receipt_fail_open=a.receipts_fail_open, trusted_proxies=a.trusted_proxy or ())
     if receipts is not None:
         print(f"signed receipts -> {a.receipts_log} ({'fail-open' if a.receipts_fail_open else 'fail-closed'})")
     print(f"PQC-2 (OHTTP + X-Wing) gateway -> upstream {a.upstream}; {len(keys.by_id)} key(s); "
-          f"client auth {'REQUIRED' if a.require_client_auth else ('optional' if clients else 'off')}")
+          f"client auth {'REQUIRED' if (require_auth or a.require_client_auth) else ('optional' if clients else 'off')}")
     uvicorn.run(app, host=a.host, port=a.port, ssl_certfile=a.tls_cert, ssl_keyfile=a.tls_key, log_level="warning")
 
 
@@ -218,7 +222,8 @@ def main(argv=None):
     s = sub.add_parser("serve", help="run the PQ gateway in front of an upstream service")
     s.add_argument("--identity", required=True)
     s.add_argument("--upstream", required=True, help="e.g. http://127.0.0.1:8080")
-    s.add_argument("--host", default="0.0.0.0")
+    s.add_argument("--host", default="127.0.0.1",
+                   help="listen address (default loopback; 0.0.0.0 to listen on all interfaces)")
     s.add_argument("--port", type=int, default=9443)
     s.add_argument("--tls-cert")
     s.add_argument("--tls-key")
@@ -228,6 +233,8 @@ def main(argv=None):
     s.add_argument("--max-body", type=int, default=10 * 1024 * 1024, help="max request/response bytes")
     s.add_argument("--handshake-rate", type=float, default=20.0, help="handshakes/sec per client IP (0 = off)")
     s.add_argument("--max-sessions", type=int, default=10_000)
+    s.add_argument("--trusted-proxy", action="append", metavar="CIDR",
+                   help="reverse proxy whose X-Forwarded-For is believed for rate limits and logs (repeatable)")
     s.set_defaults(func=cmd_serve)
 
     r = sub.add_parser("request", help="send one request through the secure channel")
@@ -277,8 +284,15 @@ def main(argv=None):
     os_.add_argument("--bundle", required=True)
     os_.add_argument("--upstream", required=True)
     os_.add_argument("--clients", help="client registry JSON (enables client authentication)")
-    os_.add_argument("--require-client-auth", action="store_true")
-    os_.add_argument("--host", default="0.0.0.0")
+    os_.add_argument("--require-client-auth", action="store_true",
+                     help="(default whenever --clients is given; kept for compatibility)")
+    os_.add_argument("--allow-unsigned", action="store_true",
+                     help="with --clients, also accept anonymous requests (they get only the gateway-wide "
+                          "--allow-prefix limits, not the per-client ones)")
+    os_.add_argument("--trusted-proxy", action="append", metavar="CIDR",
+                     help="reverse proxy whose X-Forwarded-For is believed for rate limits and logs (repeatable)")
+    os_.add_argument("--host", default="127.0.0.1",
+                     help="listen address (default loopback; 0.0.0.0 to listen on all interfaces)")
     os_.add_argument("--port", type=int, default=9443)
     os_.add_argument("--tls-cert")
     os_.add_argument("--tls-key")

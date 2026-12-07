@@ -398,7 +398,8 @@ class GW:
         reg = ClientRegistry()
         reg.add("meter-7", self.client_key.public_key, ["/api/"])
         kw = {} if receipts is None else dict(receipts=receipts, receipt_fail_open=fail_open)
-        self.http = TestClient(create_ohttp_gateway_app(self.keys, upstream_app=upstream, clients=reg, **kw))
+        self.http = TestClient(create_ohttp_gateway_app(self.keys, upstream_app=upstream, clients=reg,
+                                                        require_client_auth=False, **kw))
 
     def client(self, auth=True):
         kw = dict(client_id="meter-7", client_key=self.client_key.private_key) if auth else {}

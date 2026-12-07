@@ -355,7 +355,7 @@ pqchannel ohttp-rotate --signer signer.json \
     --keyring gateway_keys.json --out gateway_bundle.bin  # daily: fresh X-Wing key + signed bundle
 pqchannel ohttp-serve --keyring gateway_keys.json --bundle gateway_bundle.bin \
     --upstream http://internal-api:8080 --allow-prefix /api/ \
-    --tls-cert cert.pem --tls-key key.pem --port 9443
+    --tls-cert cert.pem --tls-key key.pem --host 0.0.0.0 --port 9443
 ```
 
 The gateway reloads rotated keys without a restart. It also enforces request size limits, a per-IP
@@ -368,8 +368,13 @@ Client authentication:
 ```bash
 pqchannel client-keygen --out billing.json                                   # client side
 pqchannel clients-add --clients clients.json --id billing --pub billing.pub.json --allow-prefix /api/orders/
-pqchannel ohttp-serve ... --clients clients.json --require-client-auth      # gateway side
+pqchannel ohttp-serve ... --clients clients.json                            # gateway side
 ```
+
+With `--clients`, every request must be signed by a registered client (add `--allow-unsigned` to also
+accept anonymous requests, which then get only the gateway-wide `--allow-prefix` limits). The gateways
+listen on 127.0.0.1 by default; pass `--host 0.0.0.0` to expose them, and `--trusted-proxy CIDR` when a
+reverse proxy sits in front, so rate limits apply per client instead of per proxy.
 
 ### Client: Python
 

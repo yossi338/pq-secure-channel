@@ -247,7 +247,7 @@ pqchannel ohttp-rotate --signer signer.json \
     --keyring gateway_keys.json --out gateway_bundle.bin  # כל יום: מפתח X-Wing חדש וחבילה חתומה
 pqchannel ohttp-serve --keyring gateway_keys.json --bundle gateway_bundle.bin \
     --upstream http://internal-api:8080 --allow-prefix /api/ \
-    --tls-cert cert.pem --tls-key key.pem --port 9443
+    --tls-cert cert.pem --tls-key key.pem --host 0.0.0.0 --port 9443
 ```
 
 השער טוען מפתחות חדשים בלי הפעלה מחדש. הוא גם אוכף מגבלת גודל, הגבלת קצב לכל IP, רשימת נתיבים ושיטות
@@ -259,8 +259,13 @@ pqchannel ohttp-serve --keyring gateway_keys.json --bundle gateway_bundle.bin \
 ```bash
 pqchannel client-keygen --out billing.json                                   # בצד הלקוח
 pqchannel clients-add --clients clients.json --id billing --pub billing.pub.json --allow-prefix /api/orders/
-pqchannel ohttp-serve ... --clients clients.json --require-client-auth      # בצד השער
+pqchannel ohttp-serve ... --clients clients.json                            # בצד השער
 ```
+
+עם `--clients`, כל בקשה חייבת להיות חתומה על ידי לקוח רשום. כדי לקבל גם בקשות אנונימיות מוסיפים
+`--allow-unsigned`, ואז חלות עליהן רק מגבלות הנתיב הכלליות של `--allow-prefix`. השערים מאזינים כברירת
+מחדל רק על 127.0.0.1. כדי לחשוף אותם מעבירים `--host 0.0.0.0`, וכשיש לפניהם reverse proxy מוסיפים
+`--trusted-proxy CIDR`, כדי שמגבלת הקצב תחול על כל לקוח בנפרד ולא על ה-proxy כולו.
 
 ### צד לקוח: Python
 
