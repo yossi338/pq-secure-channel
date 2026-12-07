@@ -17,7 +17,7 @@ FP=$(python -c "import json;print(json.load(open('signer.pub.json'))['fingerprin
 
 (cd "$ROOT" && python -m uvicorn demo.backend_app:app --port 18001 --log-level warning) &
 pqchannel ohttp-serve --keyring keys.json --bundle bundle.bin --upstream http://127.0.0.1:18001 \
-  --clients clients.json --host 127.0.0.1 --port 19444 >gateway.log 2>&1 &
+  --clients clients.json --allow-unsigned --host 127.0.0.1 --port 19444 >gateway.log 2>&1 &
 for _ in $(seq 50); do curl -sf http://127.0.0.1:19444/healthz >/dev/null && break; sleep 0.2; done
 
 mkdir -p out

@@ -46,7 +46,7 @@ services:
     volumes: [gateway-secrets:/keys:ro]
     command: >
       pqchannel serve --identity /keys/server_identity.json
-      --upstream http://backend:8001 --port 9443 --allow-prefix /api/
+      --upstream http://backend:8001 --host 0.0.0.0 --port 9443 --allow-prefix /api/
       --tls-cert /keys/gateway.crt --tls-key /keys/gateway.key
     healthcheck:
       <<: *health
@@ -60,7 +60,7 @@ services:
     volumes: [gateway-secrets:/keys:ro]
     command: >
       pqchannel ohttp-serve --keyring /keys/gateway_keys.json --bundle /keys/gateway_bundle.bin
-      --upstream http://backend:8001 --port 9444 --allow-prefix /api/
+      --upstream http://backend:8001 --host 0.0.0.0 --port 9444 --allow-prefix /api/
       --tls-cert /keys/gateway.crt --tls-key /keys/gateway.key
     healthcheck:
       <<: *health

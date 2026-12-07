@@ -79,7 +79,10 @@ noted in the roadmap.
 pqchannel client-keygen --out billing.json                       # on the client side
 pqchannel clients-add --clients clients.json --id billing \
     --pub billing.pub.json --allow-prefix /api/orders/          # on the gateway side
-pqchannel ohttp-serve ... --clients clients.json [--require-client-auth]
+pqchannel ohttp-serve ... --clients clients.json            # signed requests only (default)
 ```
+
+With a client registry the gateway refuses unsigned requests unless started with `--allow-unsigned`
+(anonymous requests then get only the gateway-wide path limits, not the per-client ones).
 
 Revoking a client = removing its entry and restarting/reloading the gateway.
