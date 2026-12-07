@@ -121,6 +121,12 @@ redelivery), tampering, device impersonation and hello replays are rejected; mod
 accepted. Known-answer vectors for ports to other languages: `tests/kat/pqchannel_session_v1.json`. `python -m demo.iot.mqtt_demo` runs it all against a real
 broker with a spy on `#`. Spec and limits: [docs/PROTOCOL_SESSION.md](docs/PROTOCOL_SESSION.md).
 
+**On a microcontroller:** [firmware/](firmware/) holds a reference C port of the device side, run in CI
+on an emulated Arm Cortex-M4 and M3 (QEMU). It passes the NIST ML-KEM, X-Wing and session vectors, and a
+live session from the emulated device through Mosquitto to the Python server. Cost on Cortex-M4: the hello
+is about 3.8 M instructions with about 15 KB peak stack, each message about 17 k instructions; 26 KB
+flash in total. Emulation counts instructions, not cycles or energy; real-board numbers are next.
+
 Envelopes are one-shot HPKE messages: they give confidentiality, integrity and sender binding via
 `aad`, but no per-session forward secrecy. Rotate the receiver's KEM key regularly, and put a counter
 or timestamp in `aad` when replay matters.

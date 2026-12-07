@@ -1,0 +1,4 @@
+third_party/
+build/
+tools/qemu-plugin/qemu-plugin.h
+tools/qemu-plugin/*.so
