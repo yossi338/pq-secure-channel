@@ -66,12 +66,16 @@ MAX_DRILL_BYTES = 64 * 1024 * 1024
 MAX_ID_LEN = 128
 DEFAULT_LEEWAY = 60  # seconds of tolerated clock skew for not_before / expires_at
 DEFAULT_MAX_AGE_WITHOUT_STATE = 24 * 3600  # fresh / state-less devices reject policies issued before this
+MAX_SERIAL = 2 ** 53 - 1        # exact in every JSON implementation
+DEFAULT_MAX_SERIAL_STEP = 1_000_000  # a policy may not skip further ahead than this
+MAX_SIGNERS = 4
 
 _MODE_RANK = {"off": 0, "hybrid": 1, "pq": 2}
 _KEM_RANK = {"ML-KEM-768": 0, "ML-KEM-1024": 1}
 _SIG_RANK = {"ML-DSA-65": 0, "ML-DSA-87": 1}
 _POLICY_FIELDS = ("format", "version", "fleet", "serial", "mode", "kem", "sig",
                   "issued_at", "not_before", "expires_at", "drill")
+_POLICY_OPTIONAL = ("signers",)   # only present when set, so earlier policies are unchanged
 
 
 # --------------------------------------------------------------------------- errors
@@ -141,20 +145,37 @@ def _split(blob, kind: str, limit: int) -> tuple[dict, dict]:
     return outer, inner
 
 
-def _verify_sig(outer: dict, inner: dict, pub: bytes, context: bytes, what: str) -> None:
+def _pins(pub) -> list[bytes]:
+    """One pinned public key, or several (rotation: current and next)."""
+    if isinstance(pub, (bytes, bytearray, memoryview)):
+        return [bytes(pub)]
+    pins = [bytes(p) for p in pub]
+    if not pins:
+        raise ConfigurationError("at least one pinned signer key is required")
+    return pins
+
+
+def _verify_sig(outer: dict, inner: dict, pub, context: bytes, what: str) -> None:
+    """``pub``: the pinned key, or a list of them; the one named by ``signer`` (or any) must verify."""
     from . import sign
     from .signers import fingerprint
 
     sig_b64 = outer.get("signature")
     if not isinstance(sig_b64, str) or not sig_b64:
         raise FleetSignatureError("bad_signature", f"{what} is not signed")
-    if outer.get("signer") is not None and outer.get("signer") != fingerprint(pub):
-        raise FleetSignatureError("bad_signature", f"{what} was signed by a different key than the pinned one")
-    try:
-        sig = base64.b64decode(sig_b64, validate=True)
-        sign.verify(pub, canonical(inner), sig, context)
-    except (ValueError, InvalidKeyError, InvalidSignatureError):
-        raise FleetSignatureError("bad_signature", f"{what} signature is not valid") from None
+    pins = _pins(pub)
+    if outer.get("signer") is not None:
+        pins = [p for p in pins if fingerprint(p) == outer.get("signer")]
+        if not pins:
+            raise FleetSignatureError("bad_signature", f"{what} was signed by a different key than the pinned one")
+    for p in pins:
+        try:
+            sig = base64.b64decode(sig_b64, validate=True)
+            sign.verify(p, canonical(inner), sig, context)
+            return
+        except (ValueError, InvalidKeyError, InvalidSignatureError):
+            continue
+    raise FleetSignatureError("bad_signature", f"{what} signature is not valid")
 
 
 def digest(inner: dict) -> str:
@@ -194,6 +215,7 @@ class Policy:
     drill: bool = False
     format: str = POLICY_FORMAT
     version: int = VERSION
+    signers: tuple[str, ...] | None = None   # set: devices trust exactly these keys from now on
 
     def __post_init__(self):
         self.validate()
@@ -202,8 +224,8 @@ class Policy:
         if self.format != POLICY_FORMAT or self.version != VERSION or not _is_int(self.version):
             raise FleetError("malformed", "not a version 1 fleet policy")
         _check_id(self.fleet, "fleet")
-        if not _is_int(self.serial) or self.serial < 1:
-            raise FleetError("malformed", "serial must be an integer >= 1")
+        if not _is_int(self.serial) or not 1 <= self.serial <= MAX_SERIAL:
+            raise FleetError("malformed", f"serial must be an integer from 1 to {MAX_SERIAL}")
         if self.mode not in config.MODES:
             raise FleetError("malformed", f"mode must be one of {', '.join(config.MODES)}")
         if self.kem not in config.KEM_PARAMS:
@@ -217,9 +239,27 @@ class Policy:
             raise FleetError("malformed", "expires_at must be after not_before")
         if not isinstance(self.drill, bool):
             raise FleetError("malformed", "drill must be true or false")
+        if self.signers is not None:
+            if isinstance(self.signers, list):
+                object.__setattr__(self, "signers", tuple(self.signers))
+            if (not isinstance(self.signers, tuple) or not 1 <= len(self.signers) <= MAX_SIGNERS
+                    or len(set(self.signers)) != len(self.signers)):
+                raise FleetError("malformed", f"signers must list 1 to {MAX_SIGNERS} distinct public keys")
+            for k in self.signers:
+                try:
+                    if not isinstance(k, str) or not base64.b64decode(k, validate=True):
+                        raise ValueError
+                except ValueError:
+                    raise FleetError("malformed", "signers must be base64 public keys") from None
 
     def to_dict(self) -> dict:
-        return {k: getattr(self, k) for k in _POLICY_FIELDS}
+        d = {k: getattr(self, k) for k in _POLICY_FIELDS}
+        if self.signers is not None:
+            d["signers"] = list(self.signers)
+        return d
+
+    def signer_keys(self) -> list[bytes] | None:
+        return None if self.signers is None else [base64.b64decode(k) for k in self.signers]
 
     def canonical(self) -> bytes:
         return canonical(self.to_dict())
@@ -236,7 +276,7 @@ class Policy:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Policy":
-        if not isinstance(d, dict) or set(d) != set(_POLICY_FIELDS):
+        if not isinstance(d, dict) or not set(_POLICY_FIELDS) <= set(d) <= set(_POLICY_FIELDS + _POLICY_OPTIONAL):
             raise FleetError("malformed", "fleet policy has missing or unknown fields")
         try:
             return cls(**d)
@@ -246,12 +286,17 @@ class Policy:
 
 def make_policy(fleet: str, serial: int, mode: str = "pq", kem: str = "ML-KEM-1024", sig: str = "ML-DSA-87",
                 *, drill: bool = False, not_before: int | None = None, valid_days: float = 7,
-                now: int | None = None) -> Policy:
-    """Build a policy with ``issued_at = now``, ``not_before`` (default now), ``expires_at = not_before + valid_days``."""
+                now: int | None = None, signers=None) -> Policy:
+    """Build a policy with ``issued_at = now``, ``not_before`` (default now), ``expires_at = not_before + valid_days``.
+
+    ``signers``: optional list of control-plane public keys (bytes). A device that applies the policy
+    trusts exactly these keys for later policies: add the next key to rotate, leave a key out to
+    revoke it. The policy itself must be signed by a key the device trusts now."""
     t = _now(now)
     nb = t if not_before is None else int(not_before)
     return Policy(fleet=fleet, serial=serial, mode=str(mode).lower(), kem=str(kem).upper(), sig=str(sig).upper(),
-                  issued_at=t, not_before=nb, expires_at=nb + int(valid_days * 86400), drill=bool(drill))
+                  issued_at=t, not_before=nb, expires_at=nb + int(valid_days * 86400), drill=bool(drill),
+                  signers=None if signers is None else tuple(_b64(bytes(k)) for k in signers))
 
 
 def parse_policy(blob) -> Policy:
@@ -260,11 +305,14 @@ def parse_policy(blob) -> Policy:
     return Policy.from_dict(inner)
 
 
-def verify_policy(blob, pinned_signer_pub: bytes, *, current_serial: int, fleet: str, now: int | None = None,
-                  leeway: int = DEFAULT_LEEWAY) -> Policy:
-    """Verify a signed policy for one device. Raises FleetError (``.code``):
+def verify_policy(blob, pinned_signer_pub, *, current_serial: int, fleet: str, now: int | None = None,
+                  leeway: int = DEFAULT_LEEWAY, max_serial_step: int | None = DEFAULT_MAX_SERIAL_STEP) -> Policy:
+    """Verify a signed policy for one device. ``pinned_signer_pub``: one key or a list (rotation).
+    Raises FleetError (``.code``):
 
-    bad_signature, malformed, wrong_fleet, not_yet_valid, expired, replay (serial <= current_serial).
+    bad_signature, malformed, wrong_fleet, not_yet_valid, expired, replay (serial <= current_serial),
+    serial_jump (serial > current_serial + max_serial_step: a typo or a stolen key could otherwise set
+    a serial so high that no later policy is ever accepted).
     Signature first: nothing in an unauthenticated policy is trusted, not even its error-relevant fields.
     """
     outer, inner = _split(blob, "policy", MAX_POLICY_BYTES)
@@ -279,6 +327,9 @@ def verify_policy(blob, pinned_signer_pub: bytes, *, current_serial: int, fleet:
         raise FleetError("expired", "policy has expired")
     if p.serial <= int(current_serial):
         raise FleetError("replay", f"policy serial {p.serial} is not newer than the applied serial {current_serial}")
+    if max_serial_step is not None and p.serial - int(current_serial) > max_serial_step:
+        raise FleetError("serial_jump", f"policy serial {p.serial} skips more than {max_serial_step} "
+                                        f"past the applied serial {current_serial}")
     return p
 
 
@@ -484,18 +535,26 @@ class DeviceAgent:
       monotonic counter); policies with ``serial <= min_serial`` are always rejected.
     * ``max_policy_age_without_state`` (seconds, default 24 h, ``None`` = off): while the device has
       never applied a policy, it rejects policies issued longer ago than this (error ``too_old``).
+
+    ``pinned_signer_pub``: the provisioned control-plane key, or a list (current and next). Once a
+    policy with ``signers`` is applied, the state file holds the trusted keys and they replace the
+    provisioned ones (rotation and revocation). ``max_serial_step``: see :func:`verify_policy`.
+    On POSIX the state file must not be writable by group or others (it carries the rollback serial
+    and the trusted keys); the agent refuses to load one that is.
     """
 
     def __init__(self, device_id: str, state_path, pinned_signer_pub: bytes, device_signing_key=None, *,
                  fleet: str | None = None, fail_checks: Iterable[str] = (), leeway: int = DEFAULT_LEEWAY,
-                 min_serial: int = 0, max_policy_age_without_state: int | None = DEFAULT_MAX_AGE_WITHOUT_STATE):
+                 min_serial: int = 0, max_policy_age_without_state: int | None = DEFAULT_MAX_AGE_WITHOUT_STATE,
+                 max_serial_step: int | None = DEFAULT_MAX_SERIAL_STEP):
         if not _is_int(min_serial) or min_serial < 0:
             raise ConfigurationError("min_serial must be an integer >= 0")
         self.min_serial = min_serial
         self.max_policy_age_without_state = max_policy_age_without_state
         self.device_id = _check_id(device_id, "device_id")
         self.state_path = Path(state_path)
-        self.pinned = bytes(pinned_signer_pub)
+        self.pinned = _pins(pinned_signer_pub)
+        self.max_serial_step = max_serial_step
         self.signer = _as_signer(device_signing_key)
         self.fail_checks = tuple(fail_checks)
         self.leeway = leeway
@@ -514,6 +573,8 @@ class DeviceAgent:
             return {"format": STATE_FORMAT, "version": VERSION, "device_id": self.device_id, "fleet": None,
                     "serial": 0, "mode": s.mode, "kem": s.kem, "sig": s.sig, "applied_at": None,
                     "policy_digest": None}
+        if os.name == "posix" and self.state_path.stat().st_mode & 0o022:
+            raise ConfigurationError(f"{self.state_path} is writable by group or others; chmod 600 it")
         try:
             st = json.loads(raw)
             ok = (st.get("format") == STATE_FORMAT and _is_int(st.get("serial")) and st["mode"] in config.MODES
@@ -524,7 +585,21 @@ class DeviceAgent:
             raise ConfigurationError(f"{self.state_path} is not a valid fleet state file")
         if st.get("device_id") not in (None, self.device_id):
             raise ConfigurationError(f"{self.state_path} belongs to a different device")
+        if st.get("signers") is not None:
+            try:
+                if not (isinstance(st["signers"], list) and 1 <= len(st["signers"]) <= MAX_SIGNERS):
+                    raise ValueError
+                [base64.b64decode(k, validate=True) for k in st["signers"]]
+            except (ValueError, TypeError):
+                raise ConfigurationError(f"{self.state_path} has an invalid signers list") from None
         return st
+
+    def trusted_signers(self) -> list[bytes]:
+        """Control-plane keys accepted for the next policy: from the state once a policy set them,
+        otherwise the provisioned pins."""
+        if self.state.get("signers"):
+            return [base64.b64decode(k) for k in self.state["signers"]]
+        return list(self.pinned)
 
     def settings(self) -> config.Settings:
         return config.Settings(mode=self.state["mode"], kem=self.state["kem"], sig=self.state["sig"])
@@ -557,8 +632,8 @@ class DeviceAgent:
             return r
 
         try:
-            p = verify_policy(policy_blob, self.pinned, current_serial=self.serial, fleet=self.fleet, now=now,
-                              leeway=self.leeway)
+            p = verify_policy(policy_blob, self.trusted_signers(), current_serial=self.serial, fleet=self.fleet,
+                              now=now, leeway=self.leeway, max_serial_step=self.max_serial_step)
             if (self.state.get("applied_at") is None and self.max_policy_age_without_state is not None
                     and _now(now) - p.issued_at > self.max_policy_age_without_state):
                 raise FleetError("too_old", "device has no fleet state and the policy is older than allowed")
@@ -575,6 +650,9 @@ class DeviceAgent:
             return self._finish(report(False, p.settings(), checks, f"selftest_failed:{failed}", warnings))
         new_state = {"format": STATE_FORMAT, "version": VERSION, "device_id": self.device_id, "fleet": p.fleet,
                      "serial": p.serial, **p.settings(), "applied_at": _now(now), "policy_digest": p.digest()}
+        signers = list(p.signers) if p.signers is not None else self.state.get("signers")
+        if signers is not None:
+            new_state["signers"] = signers
         try:
             _atomic_write(self.state_path, (json.dumps(new_state, indent=2, sort_keys=True) + "\n").encode())
         except OSError:
@@ -610,7 +688,7 @@ def _decode_pub(v) -> bytes:
 MAX_WARNINGS = 16
 MAX_TEXT_LEN = 200
 _REPORT_ERRORS = {"bad_signature", "malformed", "wrong_fleet", "not_yet_valid", "expired", "replay", "too_old",
-                  "state_write_failed"}
+                  "state_write_failed", "serial_jump"}
 
 
 def _known_error(err) -> bool:

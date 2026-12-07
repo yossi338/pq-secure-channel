@@ -277,7 +277,11 @@ def create_ohttp_router(
                 hdrs += receipt_hdrs
             elif not receipt_fail_open:
                 # The upstream call DID happen; we just cannot prove it, so do not report success.
-                return reply(_inner_error(503, "receipt_unavailable"))
+                # Say so explicitly: a client that read a bare 503 as "not done" could send the
+                # request again under a new request id and repeat a non-idempotent action.
+                err = _inner_error(503, "receipt_unavailable")
+                err.headers.append(("pq-upstream-status", str(int(out["status"]))))
+                return reply(err)
         return reply(BResponse(int(out["status"]), hdrs, content))
 
     return router

@@ -429,3 +429,55 @@ def test_report_with_unknown_field_is_malformed(tmp_path, cp):
     r["report"]["note"] = "<img src=x>"
     d = fleet.verify_drill(fleet.aggregate(blob, [json.dumps(r)], cp), cp.public_key)
     assert d["totals"]["malformed"] == 1 and "img" not in json.dumps(d)
+
+
+# --------------------------------------------------------------------------- security review fixes
+def test_serial_jump_and_max_serial_rejected(tmp_path, cp):
+    a = _agent(tmp_path, cp)
+    r = a.apply(_policy(cp, serial=fleet.DEFAULT_MAX_SERIAL_STEP + 1))
+    assert not r.ok and r.error == "serial_jump" and a.serial == 0
+    assert a.apply(_policy(cp, serial=2)).ok           # later policies still work
+    with pytest.raises(fleet.FleetError):
+        fleet.make_policy("f1", fleet.MAX_SERIAL + 1)
+    big = _agent(tmp_path, cp, name="d2", max_serial_step=None)
+    assert big.apply(_policy(cp, serial=10 ** 9)).ok    # explicit opt-out
+
+
+def test_signer_rotation_and_revocation(tmp_path, cp):
+    nxt, other = LocalSigner.generate(), LocalSigner.generate()
+    a = _agent(tmp_path, cp)
+    assert a.apply(_policy(nxt, serial=1)).error == "bad_signature"      # not trusted yet
+    # the current key announces current + next
+    assert a.apply(_policy(cp, serial=1, signers=[cp.public_key, nxt.public_key])).ok
+    assert a.apply(_policy(nxt, serial=2)).ok
+    # the next key revokes the old one
+    assert a.apply(_policy(nxt, serial=3, signers=[nxt.public_key])).ok
+    assert a.apply(_policy(cp, serial=4)).error == "bad_signature"
+    assert a.apply(_policy(other, serial=4)).error == "bad_signature"
+    # the trusted set survives a restart, even though the provisioned pin is the old key
+    b = _agent(tmp_path, cp)
+    assert b.apply(_policy(cp, serial=4)).error == "bad_signature" and b.apply(_policy(nxt, serial=4)).ok
+
+
+def test_policy_without_signers_is_unchanged_and_two_pins_accepted(tmp_path, cp):
+    p = fleet.make_policy("f1", 1)
+    assert "signers" not in p.to_dict()
+    nxt = LocalSigner.generate()
+    a = fleet.DeviceAgent("d1", tmp_path / "d1.json", [cp.public_key, nxt.public_key], fleet="f1")
+    assert a.apply(_policy(nxt, serial=1)).ok and a.apply(_policy(cp, serial=2)).ok
+
+
+def test_malformed_signers_rejected(cp):
+    base = fleet.make_policy("f1", 1).to_dict()
+    for bad in ([], ["!!"], ["QQ=="] * 2, ["QQ=="] * 5, [1]):
+        with pytest.raises(fleet.FleetError):
+            fleet.Policy.from_dict({**base, "signers": bad})
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permissions")
+def test_group_writable_state_refused(tmp_path, cp):
+    a = _agent(tmp_path, cp)
+    assert a.apply(_policy(cp, serial=1)).ok
+    os.chmod(tmp_path / "d1.json", 0o664)
+    with pytest.raises(fleet.ConfigurationError):
+        _agent(tmp_path, cp)

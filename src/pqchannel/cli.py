@@ -151,7 +151,12 @@ def cmd_ohttp_serve(a):
     if a.receipts_log:
         from .receipts import ReceiptLog
 
-        receipts = ReceiptLog(a.receipts_log, _signer(a), fsync=not a.receipts_no_fsync)
+        signer = _signer(a)
+        if not a.signer_cmd:
+            print("WARNING: the receipt signing key is on the gateway host, next to the log; whoever takes "
+                  "the host can forge receipts. Use --signer-cmd with an HSM/KMS for real proof "
+                  "(docs/RECEIPTS.md).", file=sys.stderr)
+        receipts = ReceiptLog(a.receipts_log, signer, fsync=not a.receipts_no_fsync)
     app = create_ohttp_gateway_app(
         keys, upstream_url=a.upstream, clients=clients, require_client_auth=require_auth or a.require_client_auth,
         allowed_prefixes=tuple(a.allow_prefix or ["/"]), allowed_methods=tuple(a.allow_method or DEFAULT_METHODS),

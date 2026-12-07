@@ -50,6 +50,14 @@ def _policy_args(x, serial_required=True):
     x.add_argument("--drill", action="store_true", help="mark the policy as a crypto-agility drill")
     x.add_argument("--valid-days", type=float, default=7)
     x.add_argument("--not-before", type=int, help="unix time from which devices apply it (default: now)")
+    x.add_argument("--signers", action="append", metavar="PUB_JSON",
+                   help="control-plane .pub.json devices trust from this policy on (repeatable): list the "
+                        "current and next key to rotate, leave a key out to revoke it")
+
+
+def fleet_defaults_step() -> int:
+    from .fleet import DEFAULT_MAX_SERIAL_STEP
+    return DEFAULT_MAX_SERIAL_STEP
 
 
 def _write(path, data: bytes | str) -> None:
@@ -66,9 +74,11 @@ def _fail(exc) -> None:
 
 def _make_policy(a):
     from . import fleet
+    from .signers import load_public
 
+    signers = [load_public(f) for f in a.signers] if getattr(a, "signers", None) else None
     return fleet.make_policy(a.fleet, a.serial, a.mode, a.kem, a.sig, drill=a.drill, not_before=a.not_before,
-                             valid_days=a.valid_days)
+                             valid_days=a.valid_days, signers=signers)
 
 
 def cmd_policy(a):
@@ -103,7 +113,7 @@ def cmd_apply(a):
     from .signers import LocalSigner, load_public
 
     try:
-        pin = load_public(a.pin)
+        pin = [load_public(f) for f in a.pin]
         key = LocalSigner.load(a.device_key) if a.device_key else None
         fleet_name = a.fleet
         if fleet_name is None and not Path(a.state).exists():
@@ -112,7 +122,8 @@ def cmd_apply(a):
                   f"policy. Pass --fleet to pin it.", file=sys.stderr)
         agent = fleet.DeviceAgent(a.device_id, a.state, pin, key, fleet=fleet_name,
                                   fail_checks=a.inject_failure or (), min_serial=a.min_serial,
-                                  max_policy_age_without_state=a.max_age_without_state or None)
+                                  max_policy_age_without_state=a.max_age_without_state or None,
+                                  max_serial_step=a.max_serial_step or None)
         r = agent.apply(Path(a.policy).read_bytes())
     except (PQCError, OSError, ValueError, KeyError) as exc:
         _fail(exc)
@@ -231,7 +242,8 @@ def add_cli(sub) -> None:
 
     ap = fs.add_parser("apply", help="device: verify, self-test and apply a policy; write a signed report")
     ap.add_argument("--policy", required=True)
-    ap.add_argument("--pin", required=True, help="control-plane signer .pub.json pinned on the device")
+    ap.add_argument("--pin", required=True, action="append",
+                    help="control-plane signer .pub.json pinned on the device (repeatable: current and next)")
     ap.add_argument("--device-id", required=True)
     ap.add_argument("--state", required=True, help="device state file (created 0600 on first apply)")
     ap.add_argument("--fleet", help="fleet this device belongs to (default: from the state file)")
@@ -241,6 +253,8 @@ def add_cli(sub) -> None:
                     help="provisioned serial floor: never accept a policy with serial <= this")
     ap.add_argument("--max-age-without-state", type=int, default=24 * 3600, metavar="SECONDS",
                     help="with no state file yet, reject policies issued longer ago (0 = no limit)")
+    ap.add_argument("--max-serial-step", type=int, default=fleet_defaults_step(),
+                    help="reject a policy whose serial skips further ahead than this (0 = no limit)")
     ap.add_argument("--inject-failure", action="append", metavar="CHECK",
                     help="force a self-test check to fail (drill / testing)")
     ap.set_defaults(func=cmd_apply)

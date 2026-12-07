@@ -40,6 +40,7 @@ __version__ = "0.6.0"
 _LAZY = {
     "PQClient": ".client", "PQResponse": ".client",
     "OHTTPClient": ".ohttp_client", "DuplicateRequestError": ".ohttp_client",
+    "ReceiptUnavailableError": ".ohttp_client",
 }
 
 
@@ -59,7 +60,7 @@ def __getattr__(name):
 
 __all__ = [
     "kem", "sign", "envelope", "session", "info", "hpke", "ohttp", "bhttp", "signers", "KeyPair", "Settings", "resolve",
-    "OHTTPClient", "DuplicateRequestError",
+    "OHTTPClient", "DuplicateRequestError", "ReceiptUnavailableError",
     "PQClient", "PQResponse", "IdentityKey", "IdentityPublicKey",
     "PQCError", "ConfigurationError", "InvalidKeyError", "SizeMismatchError", "InvalidSignatureError",
     "DecryptionError", "HandshakeError", "IntegrityError", "ReplayError", "SessionExpiredError",

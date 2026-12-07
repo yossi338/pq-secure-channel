@@ -56,16 +56,18 @@ rejected. Context strings (domain separation, so one kind can never be replayed 
 `format="pqchannel-fleet-policy"`, `version=1`, `fleet` (1-128 printable chars), `serial`
 (int >= 1, monotonic), `mode` (`off|hybrid|pq`), `kem` (`ML-KEM-768|ML-KEM-1024`), `sig`
 (`ML-DSA-65|ML-DSA-87`), `issued_at`, `not_before`, `expires_at` (unix seconds), `drill` (bool).
+Optional `signers`: 1 to 4 base64 control-plane public keys. Present only when set, so policies
+without it are byte-for-byte unchanged. `serial` is at most 2^53 - 1.
 
 **Device report:** `device_id`, `fleet`, `serial` (policy serial the report is about; as claimed
 if the policy was rejected), `policy_digest` (SHA-256 hex of the canonical policy), `ok`,
 `previous` and `new` `{mode, kem, sig}`, `checks` `[{name, ok, ms}]`, `total_ms`, `error`
 (`bad_signature`, `malformed`, `wrong_fleet`, `not_yet_valid`, `expired`, `replay`,
-`too_old`, `selftest_failed:<check>`, `state_write_failed`), `warnings`, `drill`, `state_serial`,
+`too_old`, `serial_jump`, `selftest_failed:<check>`, `state_write_failed`), `warnings`, `drill`, `state_serial`,
 `reported_at`, `device_key` (fingerprint). No key material, plaintexts or secrets.
 
 **Device state** (`pqchannel-fleet-state`, 0600): `device_id`, `fleet`, `serial`, `mode`, `kem`,
-`sig`, `applied_at`, `policy_digest`. Before the first policy the device is at serial 0 with its
+`sig`, `applied_at`, `policy_digest`, and `signers` once a policy has set them. Before the first policy the device is at serial 0 with its
 `config.resolve()` settings.
 
 **Drill report:** `fleet`, `serial`, `drill`, the full `policy` and its digest, `target`,
@@ -93,7 +95,7 @@ pqchannel fleet policy --fleet meters --serial 7 --mode pq --kem ML-KEM-1024 --s
     --drill --valid-days 7 --signer cp.json --out policy.json   [--previous old_policy.json]
 pqchannel fleet apply --policy policy.json --pin cp.pub.json --device-id meter-0042 --fleet meters \
     --state /var/lib/pqc/fleet.json --device-key device.json --report-out r/meter-0042.json \
-    [--min-serial 6] [--max-age-without-state 86400]
+    [--min-serial 6] [--max-age-without-state 86400] [--max-serial-step 1000000]
 pqchannel fleet report --policy policy.json --reports r/ --expect devices.txt \
     --device-pubs devices.json --signer cp.json --out drill.json --html drill.html
 pqchannel fleet verify-drill --drill drill.json --pin cp.pub.json
@@ -124,8 +126,20 @@ pqchannel fleet switch --fleet demo --mode pq --drill --simulate 50 --failure-ra
   appear in the audit trail. Lowering security (pq -> hybrid -> off, ML-KEM-1024 -> 768,
   ML-DSA-87 -> 65) produces warnings in the device log, the device report and the drill report;
   `fleet policy --previous` also warns when issuing one. Mode `off` always warns.
+* **Serial jumps.** A policy may not skip more than `max_serial_step` (default 1,000,000,
+  `--max-serial-step`, 0 = no limit) past the applied serial (error `serial_jump`). Without this, a
+  typo or a stolen key could apply a serial so high that no later policy is ever accepted.
 * **Signature first.** Fleet, times and serial are only evaluated after the signature verifies.
   The policy signer is pinned by public key (fingerprint mismatch is rejected).
+* **Signer rotation and revocation.** A device can be provisioned with more than one key
+  (`--pin` repeatable: current and next). A policy with `signers` (`fleet policy --signers A.pub.json
+  --signers B.pub.json`) replaces the device's trusted keys from then on: list the current and the next
+  key to start a rotation, then issue a policy signed by the next key that lists only itself to revoke
+  the old one. The rotation policy must be signed by a key the device trusts at that moment, so a stolen
+  key can also rotate: revoke it before the attacker does, and keep keys in an HSM/KMS.
+* **State file permissions.** On POSIX the agent refuses a state file that group or others can write
+  (it holds the rollback serial and the trusted keys). It still has no integrity protection of its
+  own against someone who can write it as the device user.
 * **Fail safe.** A failing self-test (or failed state write) keeps the previous settings; the same
   serial can be retried later because it was never applied.
 * **Report authenticity.** Without `--device-pubs` reports are counted but marked
